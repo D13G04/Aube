@@ -4,8 +4,7 @@ import AppIntents
 struct SyncSleepTimeIntent: AppIntent {
     static let title: LocalizedStringResource = "Mettre à jour l’heure de réveil"
     static let description = IntentDescription("Transmet à Aube l’heure de l’alarme de ta routine Sommeil.")
-    /// HomeKit exige que l'app soit à l'écran. Avant iOS 26, elle s'ouvre donc toujours ;
-    /// ensuite, seulement si le réveil doit changer.
+    /// Avant iOS 26, l'app s'ouvre toujours. Ensuite, seulement si Maison n'a pas pu être modifiée en arrière-plan.
     static let openAppWhenRun = true
     @available(iOS 26.0, *)
     static var supportedModes: IntentModes { [.background, .foreground(.dynamic)] }
@@ -24,8 +23,11 @@ struct SyncSleepTimeIntent: AppIntent {
         let model = AppModel.shared
         let time = ClockTime(hour: hour, minute: minute)
         guard let settings = try model.recordSleepAlarm(time, isOn: isOn) else { return .result() }
-        if #available(iOS 26.0, *) { try await continueInForeground(alwaysConfirm: false) }
-        try await model.applySleepAlarm(settings)
+        if #available(iOS 26.0, *) {
+            try await model.applySleepAlarm(settings) { try await continueInForeground(alwaysConfirm: false) }
+        } else {
+            try await model.applySleepAlarm(settings)
+        }
         return .result()
     }
 }

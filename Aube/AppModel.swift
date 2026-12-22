@@ -278,6 +278,40 @@ final class AppModel {
         return settings.programsSameWake(as: active.settings) ? nil : settings
     }
 
+    /// Essaie d'abord sans montrer l'app. Si iOS refuse, échoue ou tarde, `openApp` la met à l'écran.
+    /// Un échec en route est sans danger : le réveil précédent reste actif jusqu'à l'échange.
+    func applySleepAlarm(_ settings: WakeSettings, openApp: () async throws -> Void) async throws {
+        guard UIApplication.shared.applicationState != .active else { return try await applySleepAlarm(settings) }
+        var result: Result<Void, Error>?
+        let work = Task {
+            do { try await applyInBackground(settings); result = .success(()) } catch { result = .failure(error) }
+        }
+        // iOS suspend une app en arrière-plan après une trentaine de secondes : l'ouvrir avant, sans interrompre le travail.
+        let deadline = ContinuousClock.now + .seconds(15)
+        while result == nil, ContinuousClock.now < deadline { try await Task.sleep(for: .milliseconds(200)) }
+        if case .success = result { return }
+        do {
+            try await openApp()
+        } catch {
+            // Ouverture impossible, iPhone verrouillé par exemple : le travail en cours peut encore aboutir.
+            await work.value
+            if case .success = result { return }
+            throw error
+        }
+        await work.value
+        if case .success = result { return }
+        try await applySleepAlarm(settings)
+    }
+
+    private func applyInBackground(_ settings: WakeSettings) async throws {
+        for _ in 0..<25 where home.access != .ready || isBusy { try await Task.sleep(for: .milliseconds(200)) }
+        guard home.access == .ready else { throw AppError.homeUnavailable }
+        guard !isBusy else { throw AppError.busy }
+        await prepare()
+        if let active, settings.programsSameWake(as: active.settings) { return }
+        try await program(settings)
+    }
+
     /// À appeler une fois l'app au premier plan.
     func applySleepAlarm(_ settings: WakeSettings) async throws {
         try await waitUntilUsable()
