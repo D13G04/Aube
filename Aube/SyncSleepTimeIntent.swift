@@ -18,14 +18,14 @@ struct SyncSleepTimeIntent: AppIntent {
         Summary("Régler Aube sur \(\.$hour) h \(\.$minute), réveil activé : \(\.$isOn)")
     }
 
+    /// Sans message de réussite : Raccourcis l'afficherait à chaque fermeture d'Horloge. Les erreurs restent signalées.
     @MainActor
-    func perform() async throws -> some IntentResult & ProvidesDialog {
+    func perform() async throws -> some IntentResult {
         let model = AppModel.shared
         let time = ClockTime(hour: hour, minute: minute)
-        let state = isOn ? "Réveil à \(time.text)." : "Réveil de \(time.text) désactivé."
-        guard let settings = try model.recordSleepAlarm(time, isOn: isOn) else { return .result(dialog: "\(state)") }
+        guard let settings = try model.recordSleepAlarm(time, isOn: isOn) else { return .result() }
         if #available(iOS 26.0, *) { try await continueInForeground(alwaysConfirm: false) }
         try await model.applySleepAlarm(settings)
-        return .result(dialog: "\(state) Lumière mise à jour.")
+        return .result()
     }
 }

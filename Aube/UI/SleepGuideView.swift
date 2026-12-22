@@ -50,7 +50,8 @@ struct SleepGuideView: View {
                 step(1, "Dans Raccourcis, ouvre Automatisation et touche +.")
                 step(2, "Choisis App, puis Horloge.")
                 step(3, "Coche « Est fermée » et « Exécuter immédiatement ».")
-                step(4, "Sélectionne « \(AppModel.shortcutName) ».")
+                step(4, "Désactive « Me prévenir lors de l’exécution », si ce réglage apparaît.")
+                step(5, "Sélectionne « \(AppModel.shortcutName) ».")
                 Link(destination: URL(string: "shortcuts://")!) {
                     Label("Ouvrir Raccourcis", systemImage: "arrow.up.forward.app")
                 }
