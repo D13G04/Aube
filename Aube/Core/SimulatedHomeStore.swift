@@ -72,30 +72,10 @@ class SimulatedHomeStore: HomeStore {
 /// Domicile fictif complet pour `-demo`. D'autres arguments montrent un état précis :
 /// `acces-refuse`, `sans-domicile`, `concentrateur-absent`, `concentrateur-deconnecte`,
 /// `lampe-injoignable`, `panne`, et ceux d'`AppModel.showDemoState()`.
-final class DemoHome: SimulatedHomeStore, HomeBackend, ProbeStore {
+final class DemoHome: SimulatedHomeStore, HomeBackend {
     static func has(_ argument: String) -> Bool { ProcessInfo.processInfo.arguments.contains(argument) }
 
     let access: HomeAccess = has("acces-refuse") ? .denied : .ready
-
-    /// Heure du faux concentrateur, et panne observée sur le vrai : toute condition bloque l'automatisation.
-    @ObservationIgnored var clock: () -> Date = { .now }
-    @ObservationIgnored var blocksEveryCondition = false
-    @ObservationIgnored private var probes: [(probe: Probe, date: Date, lamp: UUID, level: Int)] = []
-
-    func addProbe(_ probe: Probe, named name: String, at date: Date, lamp: UUID, allLamps: Set<UUID>, level: Int, home: UUID) async throws -> String {
-        _ = try await addScene(named: name, home: home)
-        probes.append((probe, date, lamp, level))
-        return "démonstration"
-    }
-    func technicalDetails(lamps: Set<UUID>, home: UUID) -> String { "démonstration" }
-
-    private func fireDueProbes() {
-        let due = probes.filter { $0.date <= clock() }
-        probes.removeAll { $0.date <= clock() }
-        for item in due where item.probe.shouldRun && (item.probe.isControl || !blocksEveryCondition) {
-            states[item.lamp] = LampState(isOn: true, brightness: item.level)
-        }
-    }
 
     private let list = [("Lampe de chevet", "Chambre"), ("Plafonnier", "Chambre"), ("Lampadaire", "Salon")]
         .map { Lamp(id: UUID(), name: $0.0, room: $0.1, isReachable: $0.0 != "Lampe de chevet" || !has("lampe-injoignable")) }
@@ -106,10 +86,7 @@ final class DemoHome: SimulatedHomeStore, HomeBackend, ProbeStore {
     func hub(home: UUID) -> HubState {
         Self.has("concentrateur-absent") ? .missing : Self.has("concentrateur-deconnecte") ? .disconnected : .connected
     }
-    func read(lamp: UUID, home: UUID) async throws -> LampState {
-        fireDueProbes()
-        return states[lamp] ?? LampState(isOn: false, brightness: 100)
-    }
+    func read(lamp: UUID, home: UUID) async throws -> LampState { states[lamp] ?? LampState(isOn: false, brightness: 100) }
     func setBrightness(_ value: Int, lamp: UUID, home: UUID) async throws {
         states[lamp, default: LampState(isOn: false, brightness: 100)].brightness = value
     }

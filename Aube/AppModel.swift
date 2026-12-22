@@ -20,7 +20,7 @@ final class AppModel {
     static let shared = AppModel()
 
     enum Activity: Equatable {
-        case programming(Double), stopping, testing(level: Int), diagnosing(String)
+        case programming(Double), stopping, testing(level: Int)
     }
 
     let home: any HomeBackend
@@ -237,37 +237,6 @@ final class AppModel {
     }
 
     func cancelTest() { testTask?.cancel() }
-
-    // MARK: Diagnostic du concentrateur
-
-    private(set) var diagnosticReport: String?
-
-    func startDiagnostic() {
-        guard !isBusy, let store = home as? any ProbeStore, let homeID = draft.homeID, !draft.lampIDs.isEmpty else { return }
-        guard home.hub(home: homeID) == .connected else { message = AppError.noHub.errorDescription; return }
-        let lampIDs = draft.lampIDs
-        diagnosticReport = nil
-        activity = .diagnosing("Préparation…")
-        testTask = Task {
-            UIApplication.shared.isIdleTimerDisabled = true
-            defer {
-                UIApplication.shared.isIdleTimerDisabled = false
-                activity = nil
-            }
-            let diagnostic = HubDiagnostic(store: store, lamps: home, programmer: programmer)
-            // Même interrompu, le diagnostic garde ce qu'il a déjà mesuré.
-            defer { if !diagnostic.report.isEmpty { diagnosticReport = diagnostic.report } }
-            do {
-                try await inBackgroundTask {
-                    _ = try await diagnostic.run(lampIDs: lampIDs, home: homeID) { self.activity = .diagnosing($0) }
-                }
-            } catch is CancellationError {
-                message = "Diagnostic interrompu. Garde Aube à l’écran jusqu’à la fin."
-            } catch {
-                message = "Le diagnostic a échoué : \(error.localizedDescription)"
-            }
-        }
-    }
 
     // MARK: Routine Sommeil
 

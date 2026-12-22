@@ -3,6 +3,7 @@ import SwiftUI
 struct WakeView: View {
     @Bindable var model: AppModel
     @State private var confirmsOrphans = false
+    @State private var scroll = ScrollPosition(edge: .top)
 
     var body: some View {
         ScrollView {
@@ -20,17 +21,11 @@ struct WakeView: View {
             .padding(.horizontal, 16)
             .padding(.bottom, 24)
         }
+        .scrollPosition($scroll)
         .foregroundStyle(Theme.ink)
         .background { Sky() }
         .navigationTitle("Aube")
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                NavigationLink { DiagnosticView(model: model) } label: {
-                    Label("Diagnostic du concentrateur", systemImage: "stethoscope")
-                }
-            }
-        }
         .floatingBar { ProgramBar(model: model) }
         .confirmationDialog("Supprimer les éléments nommés « Aube » d’une ancienne installation ?", isPresented: $confirmsOrphans, titleVisibility: .visible) {
             Button("Supprimer de Maison", role: .destructive) { Task { await model.removeOrphans() } }
@@ -155,6 +150,15 @@ struct WakeView: View {
         GlassCard(title: "Montée", note: "La lumière est au maximum à l’heure du réveil.") {
             slider("La lumière commence", \.durationMinutes, in: WakeSettings.durationRange, unit: "min avant", spokenUnit: "minutes avant le réveil")
             slider("Luminosité finale", \.finalBrightness, in: WakeSettings.brightnessRange, unit: "%", spokenUnit: "pour cent")
+            Button("Essayer en une minute", systemImage: "play.fill") {
+                model.startTest()
+                // Le soleil gravit la montée tout en haut de l'écran.
+                withAnimation { scroll.scrollTo(edge: .top) }
+            }
+            .foregroundStyle(Theme.accent)
+            .frame(minHeight: 28)
+            .disabled(model.draft.lampIDs.isEmpty)
+            .accessibilityHint("Tes lampes s’allument, puis reviennent à leur état.")
         }
     }
 
@@ -307,12 +311,6 @@ struct ProgramBar: View {
                         .foregroundStyle(Theme.accent)
                         .frame(minHeight: 44)
                         .accessibilityLabel("Arrêter l’essai")
-                }
-                .pill()
-            case .diagnosing(let text):
-                HStack(spacing: 10) {
-                    ProgressView()
-                    Text(text).font(.subheadline)
                 }
                 .pill()
             case nil:

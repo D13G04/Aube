@@ -5,7 +5,6 @@ import SwiftUI
 struct RampHeader: View {
     let model: AppModel
     @ScaledMetric(relativeTo: .largeTitle) private var timeSize = 84
-    @Environment(\.dynamicTypeSize) private var textSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private static let chartHeight: CGFloat = 110
@@ -16,34 +15,6 @@ struct RampHeader: View {
     }
 
     var body: some View {
-        if textSize.isAccessibilitySize {
-            VStack(spacing: 16) { wake; tryButton }
-        } else {
-            // Entre les deux heures, sous les barres que le soleil va gravir.
-            wake.overlay(alignment: .bottom) { tryButton }
-        }
-    }
-
-    /// L'arrêt se trouve dans la capsule du bas : ce bouton s'efface pendant l'essai.
-    private var tryButton: some View {
-        Button { model.startTest() } label: {
-            Label("Essayer", systemImage: "play.fill")
-                .font(.subheadline.weight(.medium))
-                .padding(.horizontal, 20)
-                .padding(.vertical, 6)
-                .frame(minHeight: 44)
-                .glass(.capsule, interactive: true)
-                .contentShape([.interaction, .accessibility], .capsule)
-        }
-        .buttonStyle(.plain)
-        .foregroundStyle(Theme.ink)
-        .disabled(model.isBusy || model.draft.lampIDs.isEmpty)
-        .opacity(model.isBusy ? 0 : 1)
-        .accessibilityLabel("Essayer la montée en une minute")
-        .accessibilityHint("Tes lampes s’allument, puis reviennent à leur état.")
-    }
-
-    private var wake: some View {
         // « Demain » et l'heure du prochain réveil changent avec le temps.
         TimelineView(.everyMinute) { context in
             let status = status(now: context.date)
@@ -72,7 +43,6 @@ struct RampHeader: View {
                 }
                 .font(.footnote)
                 .monospacedDigit()
-                .frame(minHeight: 52, alignment: .top)
             }
             .multilineTextAlignment(.center)
             .foregroundStyle(Theme.ink)

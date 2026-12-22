@@ -65,12 +65,12 @@ final class HomeKitService: NSObject, HomeBackend {
         }
     }
 
-    func find(home id: UUID) throws -> HMHome {
+    private func find(home id: UUID) throws -> HMHome {
         guard let home = manager.homes.first(where: { $0.uniqueIdentifier == id }) else { throw HomeKitServiceError.homeNotFound }
         return home
     }
 
-    func find(lamp id: UUID, in home: HMHome) throws -> (power: HMCharacteristic, brightness: HMCharacteristic) {
+    private func find(lamp id: UUID, in home: HMHome) throws -> (power: HMCharacteristic, brightness: HMCharacteristic) {
         guard let service = services(in: home).first(where: { $0.uniqueIdentifier == id }),
               let power = service.characteristic(HMCharacteristicTypePowerState),
               let brightness = service.characteristic(HMCharacteristicTypeBrightness)
@@ -110,7 +110,7 @@ final class HomeKitService: NSObject, HomeBackend {
         }
     }
 
-    func predicate(for condition: StepCondition, lamps: Set<UUID>, in home: HMHome) throws -> NSPredicate {
+    private func predicate(for condition: StepCondition, lamps: Set<UUID>, in home: HMHome) throws -> NSPredicate {
         var conditions: [NSPredicate] = []
         for id in lamps {
             let lamp = try find(lamp: id, in: home)
