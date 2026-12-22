@@ -5,6 +5,8 @@ enum ProgrammingError: LocalizedError, Equatable {
     case noTime, noDays, noLamps, homeNotFound, verificationFailed
     /// Maison ne répond plus au milieu du remplacement : les deux réveils peuvent coexister.
     case swapInterrupted(String)
+    /// Maison ne répond plus pendant un changement de jours : les paliers n'ont plus tous les mêmes.
+    case daysInterrupted(String)
     /// L'arrêt a échoué et le réveil n'est plus complet.
     case previousWakeDamaged(String)
 
@@ -17,6 +19,8 @@ enum ProgrammingError: LocalizedError, Equatable {
         case .verificationFailed: "Maison n’a pas enregistré tous les paliers."
         case .previousWakeDamaged(let reason):
             "Le réveil n’a pas pu être arrêté et n’est plus complet. Réessaie. (\(reason))"
+        case .daysInterrupted(let reason):
+            "Maison ne répond plus au milieu du changement. Le réveil peut être incomplet certains jours : rouvre Aube pour terminer. (\(reason))"
         case .swapInterrupted(let reason):
             "Maison ne répond plus au milieu du remplacement. Les lampes peuvent s’allumer aux deux heures : rouvre Aube pour terminer. (\(reason))"
         }
@@ -52,6 +56,7 @@ final class WakeProgrammer {
         guard let home = settings.homeID, store.inventory(home: home) != nil else { throw ProgrammingError.homeNotFound }
 
         try await recover()
+        if try await changeDaysOnly(to: settings, steps: steps, progress: progress) { return }
 
         // Compte chaque opération, y compris la suppression de l'ancien réveil : sans elle, la barre resterait figée à la fin.
         let perStep = 4 + settings.lampIDs.count
@@ -103,6 +108,62 @@ final class WakeProgrammer {
         progress(1)
     }
 
+    /// Quand seuls les jours changent (réveil Sommeil désactivé ou remis), les modifie sur place : une opération
+    /// par palier au lieu d'une centaine, assez court pour l'arrière-plan. `false` : passer par le remplacement complet.
+    private func changeDaysOnly(
+        to settings: WakeSettings, steps: [ScheduledStep], progress: (Double) -> Void
+    ) async throws -> Bool {
+        guard let active = registry.active, activeIsHealthy, active.triggerIDs.count == steps.count,
+              active.homeID == settings.homeID, active.settings.lampIDs == settings.lampIDs,
+              let current = RampPlanner.schedule(for: active.settings), current.count == steps.count,
+              zip(current, steps).allSatisfy({ $0.time == $1.time && $0.level == $1.level })
+        else { return false }
+        do {
+            registry.changingDays = true
+            try save()
+            var done = 0
+            try await applyDays(steps, to: active) {
+                done += 1
+                progress(Double(done) / Double(steps.count))
+            }
+            guard let inventory = store.inventory(home: active.homeID),
+                  zip(active.triggerIDs, steps).allSatisfy({ inventory.triggers[$0]?.weekdays == $1.weekdays })
+            else { throw ProgrammingError.verificationFailed }
+            var next = registry
+            next.active?.settings = settings
+            next.changingDays = nil
+            try storage.save(next)
+            registry = next
+            progress(1)
+            return true
+        } catch {
+            // Les anciens jours d'abord ; le remplacement complet prend ensuite le relais.
+            do { try await restoreDays() } catch { throw ProgrammingError.daysInterrupted(error.localizedDescription) }
+            return false
+        }
+    }
+
+    /// Remet à tous les paliers les jours du réveil enregistré.
+    private func restoreDays() async throws {
+        guard registry.changingDays == true else { return }
+        if let active = registry.active, let steps = RampPlanner.schedule(for: active.settings) {
+            try await applyDays(steps, to: active)
+        }
+        registry.changingDays = nil
+        try save()
+    }
+
+    /// Ne touche qu'aux paliers dont les jours diffèrent. Tous sont essayés, même après un échec.
+    private func applyDays(_ steps: [ScheduledStep], to generation: Generation, onEach: () -> Void = {}) async throws {
+        guard let inventory = store.inventory(home: generation.homeID) else { throw ProgrammingError.homeNotFound }
+        var failure: Error?
+        for (id, step) in zip(generation.triggerIDs, steps) {
+            guard let trigger = inventory.triggers[id], trigger.weekdays != step.weekdays else { continue }
+            do { try await store.setWeekdays(step.weekdays, trigger: id, home: generation.homeID); onEach() } catch { failure = error }
+        }
+        if let failure { throw failure }
+    }
+
     /// Arrête le réveil. Si un palier refuse de s'arrêter, le réveil entier reste en service.
     func stop() async throws {
         try await recover()
@@ -125,6 +186,7 @@ final class WakeProgrammer {
 
     /// À appeler au lancement : termine ou annule ce qu'une interruption a laissé.
     func recover() async throws {
+        try await restoreDays()
         if registry.pending != nil {
             // L'ancien réveil a pu être partiellement désactivé juste avant l'interruption.
             if let failure = await enableActive() { throw failure }

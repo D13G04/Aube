@@ -31,6 +31,9 @@ struct Registry: Codable, Equatable {
     var pending: Generation?
     /// À supprimer de Maison dès que possible.
     var trash: [Generation] = []
+    /// Les jours du réveil en service sont en cours de modification ; présent au lancement, il signale
+    /// une interruption. Optionnel : absent des anciens registres.
+    var changingDays: Bool?
 
     var all: [Generation] { [active, pending].compactMap { $0 } + trash }
 }

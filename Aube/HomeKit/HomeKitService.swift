@@ -88,8 +88,11 @@ final class HomeKitService: NSObject, HomeBackend {
             result.scenes[scene.uniqueIdentifier] = .init(name: scene.name, actionCount: scene.actions.count)
         }
         for trigger in home.triggers {
+            // Sans récurrence, Maison répète l'automatisation tous les jours.
+            let days = Set(((trigger as? HMEventTrigger)?.recurrences ?? []).compactMap(\.weekday))
             result.triggers[trigger.uniqueIdentifier] = .init(
-                name: trigger.name, isEnabled: trigger.isEnabled, sceneIDs: trigger.actionSets.map(\.uniqueIdentifier))
+                name: trigger.name, isEnabled: trigger.isEnabled, sceneIDs: trigger.actionSets.map(\.uniqueIdentifier),
+                weekdays: days.isEmpty ? Set(1...7) : days)
         }
         return result
     }
@@ -148,6 +151,12 @@ final class HomeKitService: NSObject, HomeBackend {
               let scene = home.actionSets.first(where: { $0.uniqueIdentifier == scene })
         else { throw HomeKitServiceError.itemNotFound }
         try await trigger.addActionSet(scene)
+    }
+
+    func setWeekdays(_ weekdays: Set<Int>, trigger id: UUID, home: UUID) async throws {
+        guard let trigger = try find(home: home).triggers.first(where: { $0.uniqueIdentifier == id }) as? HMEventTrigger
+        else { throw HomeKitServiceError.itemNotFound }
+        try await trigger.updateRecurrences(weekdays.sorted().map { DateComponents(weekday: $0) })
     }
 
     func setEnabled(_ enabled: Bool, trigger id: UUID, home: UUID) async throws {

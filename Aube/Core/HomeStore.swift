@@ -17,7 +17,7 @@ struct TriggerSpec: Equatable {
 
 struct HomeInventory {
     struct Scene { var name: String; var actionCount: Int }
-    struct Trigger { var name: String; var isEnabled: Bool; var sceneIDs: [UUID] }
+    struct Trigger { var name: String; var isEnabled: Bool; var sceneIDs: [UUID]; var weekdays: Set<Int> = [] }
     var scenes: [UUID: Scene] = [:]
     var triggers: [UUID: Trigger] = [:]
 }
@@ -32,6 +32,7 @@ protocol HomeStore: AnyObject {
     /// Le déclencheur est créé désactivé.
     func addTrigger(_ spec: TriggerSpec, home: UUID) async throws -> UUID
     func link(trigger: UUID, to scene: UUID, home: UUID) async throws
+    func setWeekdays(_ weekdays: Set<Int>, trigger: UUID, home: UUID) async throws
     func setEnabled(_ enabled: Bool, trigger: UUID, home: UUID) async throws
     func removeTrigger(_ id: UUID, home: UUID) async throws
     func removeScene(_ id: UUID, home: UUID) async throws

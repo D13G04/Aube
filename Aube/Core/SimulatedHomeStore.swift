@@ -51,13 +51,16 @@ class SimulatedHomeStore: HomeStore {
     func addTrigger(_ spec: TriggerSpec, home: UUID) async throws -> UUID {
         try await call {
             let id = UUID()
-            content.triggers[id] = .init(name: spec.name, isEnabled: false, sceneIDs: [])
+            content.triggers[id] = .init(name: spec.name, isEnabled: false, sceneIDs: [], weekdays: spec.weekdays)
             specs[id] = spec
             return id
         }
     }
     func link(trigger: UUID, to scene: UUID, home: UUID) async throws {
         try await call { content.triggers[trigger]?.sceneIDs.append(scene) }
+    }
+    func setWeekdays(_ weekdays: Set<Int>, trigger: UUID, home: UUID) async throws {
+        try await call { content.triggers[trigger]?.weekdays = weekdays }
     }
     func setEnabled(_ enabled: Bool, trigger: UUID, home: UUID) async throws {
         try await call { content.triggers[trigger]?.isEnabled = enabled }

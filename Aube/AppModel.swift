@@ -182,7 +182,8 @@ final class AppModel {
 
     /// Rassure quand le réveil précédent est intact ; ne dit rien quand ce n'est pas certain.
     private func failureText(_ error: Error) -> String {
-        let isIntact = active != nil && programmer.registry.pending == nil && programmer.activeIsHealthy
+        let isIntact = active != nil && programmer.registry.pending == nil
+            && programmer.registry.changingDays == nil && programmer.activeIsHealthy
         guard isIntact, !(error is AppError) else { return error.localizedDescription }
         return "\(error.localizedDescription)\nLe réveil précédent reste programmé."
     }
@@ -278,7 +279,7 @@ final class AppModel {
         return settings.programsSameWake(as: active.settings) ? nil : settings
     }
 
-    /// Essaie d'abord sans montrer l'app. Si iOS refuse, échoue ou tarde, `openApp` la met à l'écran.
+    /// Essaie d'abord sans montrer l'app. Si Maison refuse ou ne répond plus, `openApp` la met à l'écran.
     /// Un échec en route est sans danger : le réveil précédent reste actif jusqu'à l'échange.
     func applySleepAlarm(_ settings: WakeSettings, openApp: () async throws -> Void) async throws {
         guard UIApplication.shared.applicationState != .active else { return try await applySleepAlarm(settings) }
@@ -286,9 +287,13 @@ final class AppModel {
         let work = Task {
             do { try await applyInBackground(settings); result = .success(()) } catch { result = .failure(error) }
         }
-        // iOS suspend une app en arrière-plan après une trentaine de secondes : l'ouvrir avant, sans interrompre le travail.
-        let deadline = ContinuousClock.now + .seconds(15)
-        while result == nil, ContinuousClock.now < deadline { try await Task.sleep(for: .milliseconds(200)) }
+        // Tant que la mise à jour avance, ne rien demander : elle aboutit sans l'app, même longue.
+        var lastActivity = activity
+        var lastProgress = ContinuousClock.now
+        while result == nil, ContinuousClock.now - lastProgress < .seconds(15) {
+            try await Task.sleep(for: .milliseconds(200))
+            if activity != lastActivity { (lastActivity, lastProgress) = (activity, .now) }
+        }
         if case .success = result { return }
         do {
             try await openApp()

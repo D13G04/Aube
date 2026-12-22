@@ -57,6 +57,49 @@ struct WakeProgrammerTests {
         #expect(p.registry == Registry())
     }
 
+    private func days(_ g: Generation?, in store: SimulatedHomeStore) -> Set<Set<Int>> {
+        Set((g?.triggerIDs ?? []).map { store.content.triggers[$0]?.weekdays ?? [] })
+    }
+
+    /// Réveil Sommeil désactivé puis remis : seuls les jours changent, une opération par palier.
+    @Test func changingDaysKeepsTheSameAutomations() async throws {
+        let p = try WakeProgrammer(store: store, storage: storage)
+        var s = settings()
+        try await p.program(s)
+        let old = try #require(p.registry.active), base = store.callCount
+        s.weekdays = [2, 3]
+        try await p.program(s)
+        #expect(store.callCount == base + 6)
+        #expect(p.registry.active?.triggerIDs == old.triggerIDs && p.registry.active?.settings == s)
+        #expect(days(p.registry.active, in: store) == [[2, 3]] && p.activeIsHealthy)
+        #expect(storage.registry == p.registry && p.registry.changingDays == nil)
+    }
+
+    /// Un seul échec : anciens jours remis, puis remplacement complet. Panne durable : terminé au lancement suivant.
+    @Test func failuresWhileChangingDaysNeverLeaveMixedDays() async throws {
+        for k in 1...6 {
+            for lasting in [false, true] {
+                let store = SimulatedHomeStore(), storage = MemoryStorage()
+                var s = settings(); s.homeID = store.homeID
+                let p = try WakeProgrammer(store: store, storage: storage)
+                try await p.program(s)
+                let base = store.callCount, before = s.weekdays
+                store.failsAt = { lasting ? $0 >= base + k : $0 == base + k }
+                s.weekdays = [2, 3]
+                var failed = false
+                do { try await p.program(s) } catch { failed = true }
+                #expect(failed == lasting, "appel \(k)")
+                #expect(isIntact(p.registry.active, in: store), "appel \(k)")
+                store.failsAt = { _ in false }
+                let relaunched = try WakeProgrammer(store: store, storage: storage)
+                try await relaunched.recover()
+                #expect(days(relaunched.registry.active, in: store) == [lasting ? before : [2, 3]], "appel \(k)")
+                #expect(relaunched.registry.changingDays == nil && relaunched.activeIsHealthy, "appel \(k)")
+                #expect(store.content.triggers.count == 6 && store.content.scenes.count == 6, "appel \(k)")
+            }
+        }
+    }
+
     /// Suppression de l'ancien réveil comprise : ni recul, ni palier figé, ni grand saut.
     @Test func progressMovesEvenlyToTheEnd() async throws {
         let p = try WakeProgrammer(store: store, storage: storage)
