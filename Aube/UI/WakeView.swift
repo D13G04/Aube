@@ -221,12 +221,20 @@ struct ProgramBar: View {
                 if let blocker = model.blocker {
                     Text(blocker).font(.footnote).foregroundStyle(.secondary)
                 }
-                Button { Task { await model.program() } } label: {
-                    Text(title).fontWeight(.semibold).frame(maxWidth: .infinity, minHeight: 34)
+                if isUpToDate && model.programmer.activeIsHealthy {
+                    Label("Réveil programmé", systemImage: "checkmark.circle.fill")
+                        .fontWeight(.semibold)
+                        .frame(maxWidth: .infinity, minHeight: 48)
+                } else {
+                    Button { Task { await model.program() } } label: {
+                        Text(title)
+                            .fontWeight(.semibold)
+                            .foregroundStyle(model.blocker == nil ? AnyShapeStyle(Color(.systemBackground)) : AnyShapeStyle(.secondary))
+                            .frame(maxWidth: .infinity, minHeight: 34)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .disabled(model.blocker != nil)
                 }
-                .buttonStyle(.borderedProminent)
-                .foregroundStyle(Color(.systemBackground))
-                .disabled(model.blocker != nil || (isUpToDate && model.programmer.activeIsHealthy))
             }
         }
         .padding()
@@ -238,6 +246,6 @@ struct ProgramBar: View {
     private var title: String {
         if model.active == nil { return "Programmer le réveil" }
         if !model.programmer.activeIsHealthy { return "Reprogrammer le réveil" }
-        return isUpToDate ? "Réveil programmé" : "Mettre à jour le réveil"
+        return "Mettre à jour le réveil"
     }
 }

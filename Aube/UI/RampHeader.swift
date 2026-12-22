@@ -75,7 +75,8 @@ struct RampHeader: View {
         guard let active = model.active else { return "Pas encore programmé" }
         guard let next = RampPlanner.nextOccurrence(for: active.settings, after: now) else { return "Programmé" }
         let day = next.fullLight.formatted(.dateTime.weekday(.wide).locale(Locale(identifier: "fr")))
-        let hour = next.fullLight.formatted(.dateTime.hour(.twoDigits(amPM: .omitted)).minute().locale(Locale(identifier: "fr")))
+        let parts = Calendar.current.dateComponents([.hour, .minute], from: next.fullLight)
+        let hour = ClockTime(hour: parts.hour ?? 0, minute: parts.minute ?? 0).text
         return model.hasUnsavedChanges
             ? "Modifié. En service : \(day) à \(hour)"
             : "Prochaine pleine lumière : \(day) à \(hour)"
