@@ -32,9 +32,26 @@ struct WakeView: View {
         .background { Sky() }
         .navigationTitle("Aube")
         .navigationBarTitleDisplayMode(.inline)
-        .floatingBar { ProgramBar(model: model) }
+        .floatingBar {
+            VStack(spacing: 0) {
+                blurAnchor
+                ProgramBar(model: model)
+            }
+        }
         .confirmationDialog("Supprimer les éléments nommés « Aube » d’une ancienne installation ?", isPresented: $confirmsOrphans, titleVisibility: .visible) {
             Button("Supprimer de Maison", role: .destructive) { Task { await model.removeOrphans() } }
+        }
+    }
+
+    /// Sur iOS 27, le flou part du premier texte de la barre. Cette ligne invisible le fait commencer
+    /// au-dessus de la capsule, comme sur iOS 26 ; une marge ou une vue vide n'ont aucun effet.
+    @ViewBuilder private var blurAnchor: some View {
+        if #available(iOS 27.0, *) {
+            Text(verbatim: "\u{00a0}")
+                .font(.system(size: 1))
+                .frame(height: 1, alignment: .top)
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
         }
     }
 
