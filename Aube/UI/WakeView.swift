@@ -81,15 +81,11 @@ struct WakeView: View {
             .pickerStyle(.segmented)
             switch model.draft.source {
             case .manual:
-                DatePicker("Pleine lumière à", selection: manualDate, displayedComponents: .hourAndMinute)
+                DatePicker("Heure du réveil", selection: manualDate, displayedComponents: .hourAndMinute)
             case .sleep:
                 ValueRow("Alarme reçue", model.draft.lastAlarmText)
                 if model.draft.sleepTime == nil { guideLink("Configurer la liaison") }
                 FetchSleepTimeButton(model: model)
-                Stepper(value: $model.draft.leadMinutes, in: WakeSettings.leadRange, step: 5) {
-                    Text("Avance : \(model.draft.leadMinutes) min").monospacedDigit()
-                }
-                .accessibilityValue("\(model.draft.leadMinutes) minutes")
                 if model.draft.sleepTime != nil { guideLink("Revoir la configuration") }
             }
         }
@@ -156,8 +152,8 @@ struct WakeView: View {
     }
 
     private var rampSection: some View {
-        GlassCard(title: "Montée") {
-            slider("Durée", \.durationMinutes, in: WakeSettings.durationRange, unit: "min", spokenUnit: "minutes")
+        GlassCard(title: "Montée", note: "La lumière est au maximum à l’heure du réveil.") {
+            slider("La lumière commence", \.durationMinutes, in: WakeSettings.durationRange, unit: "min avant", spokenUnit: "minutes avant le réveil")
             slider("Luminosité finale", \.finalBrightness, in: WakeSettings.brightnessRange, unit: "%", spokenUnit: "pour cent")
         }
     }

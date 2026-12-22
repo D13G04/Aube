@@ -57,6 +57,7 @@ struct RampPlannerTests {
         #expect(RampPlanner.schedule(for: s) == nil)
         s.sleepTime = ClockTime(hour: 6, minute: 30)
         #expect(try #require(RampPlanner.schedule(for: s)).last?.time == ClockTime(hour: 6, minute: 15))
+        #expect(RampPlanner.schedule(for: s.mergingLead())?.first?.time == RampPlanner.schedule(for: s)?.first?.time)
         s.source = .manual // l'avance ne concerne que la routine Sommeil
         #expect(try #require(RampPlanner.schedule(for: s)).last?.time == ClockTime(hour: 7, minute: 0))
     }

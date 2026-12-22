@@ -29,7 +29,6 @@ struct ClockTime: Codable, Hashable {
 struct WakeSettings: Codable, Equatable {
     static let durationRange = 5...60
     static let brightnessRange = 10...100
-    static let leadRange = 0...60
 
     var source: TimeSource = .manual
     var manualTime = ClockTime(hour: 7, minute: 0)
@@ -39,12 +38,14 @@ struct WakeSettings: Codable, Equatable {
     var sleepAlarmIsOn: Bool?
     /// Alarme Sommeil désactivée par l'utilisateur : pas de lumière ce jour-là.
     var skippedAlarm: Date?
-    /// Avance de la pleine lumière sur l'alarme Sommeil, en minutes.
+    /// Ancien réglage « Avance », absent de l'écran. Reste lu : un réveil programmé avant sa
+    /// suppression l'applique encore dans Maison. Voir `mergingLead()`.
     var leadMinutes = 0
     /// 1 = dimanche … 7 = samedi, comme `Calendar`.
     var weekdays: Set<Int> = [2, 3, 4, 5, 6]
     var homeID: UUID?
     var lampIDs: Set<UUID> = []
+    /// Minutes entre le début de la lumière et le réveil, où elle est au maximum.
     var durationMinutes = 30
     var finalBrightness = 80
 
@@ -87,6 +88,14 @@ struct WakeSettings: Codable, Equatable {
         // Seule l'alarme des prochaines 24 h est concernée : ne pas couper lundi un vendredi soir.
         let start = alarm.addingTimeInterval(-Double(result.durationMinutes + leadMinutes) * 60)
         if weekdays.contains(calendar.component(.weekday, from: alarm)), start > now { result.skippedAlarm = alarm }
+        return result
+    }
+
+    /// Réunit l'ancienne avance et la durée : la lumière commence à la même heure, dans la limite permise.
+    func mergingLead() -> WakeSettings {
+        var result = self
+        result.durationMinutes = min(durationMinutes + effectiveLead, Self.durationRange.upperBound)
+        result.leadMinutes = 0
         return result
     }
 

@@ -58,7 +58,7 @@ final class AppModel {
             programmer = WakeProgrammer(empty: home, storage: storage)
         }
         let saved = UserDefaults.standard.data(forKey: Self.draftKey)
-        draft = saved.flatMap { try? JSONDecoder().decode(WakeSettings.self, from: $0) } ?? WakeSettings()
+        draft = saved.flatMap { try? JSONDecoder().decode(WakeSettings.self, from: $0) }?.mergingLead() ?? WakeSettings()
         #if DEBUG
         if home is DemoHome {
             draft = WakeSettings()
@@ -177,7 +177,7 @@ final class AppModel {
     private func tooLateText(now: Date) -> String? {
         guard let missed = RampPlanner.missedOccurrence(for: draft, at: now) else { return nil }
         let next = RampPlanner.nextOccurrence(for: draft, after: now).map { " Prochaine lumière : \(WakeOutlook.text($0.fullLight, now: now))." } ?? ""
-        return "Trop tard pour cette montée : elle devait commencer à \(WakeOutlook.time(missed.start)).\(next)\nPour l’avoir tout de suite, choisis une heure plus tardive ou une durée plus courte."
+        return "Trop tard pour cette montée : elle devait commencer à \(WakeOutlook.time(missed.start)).\(next)\nPour l’avoir tout de suite, choisis un réveil plus tardif ou fais commencer la lumière plus près du réveil."
     }
 
     /// Rassure quand le réveil précédent est intact ; ne dit rien quand ce n'est pas certain.
