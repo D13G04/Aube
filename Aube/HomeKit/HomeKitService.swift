@@ -24,6 +24,8 @@ final class HomeKitService: NSObject, HomeBackend {
     override init() {
         super.init()
         manager.delegate = self
+        // Un refus antérieur n'est jamais notifié au délégué : le lire dès le lancement.
+        updateAccess(manager.authorizationStatus, loaded: false)
     }
 
     // MARK: Lecture

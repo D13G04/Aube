@@ -3,15 +3,18 @@ import SwiftUI
 @main
 struct AubeApp: App {
     @Environment(\.scenePhase) private var phase
-    private let model = AppModel.shared
+    /// Les tests unitaires ne doivent pas démarrer HomeKit ni sa demande d'autorisation.
+    private let isTesting = ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
 
     var body: some Scene {
         WindowGroup {
-            RootView(model: model)
-                .tint(Theme.accent)
+            if !isTesting {
+                RootView(model: .shared)
+                    .tint(Theme.accent)
+            }
         }
         .onChange(of: phase) {
-            if phase == .background { model.cancelTest() }
+            if phase == .background, !isTesting { AppModel.shared.cancelTest() }
         }
     }
 }
