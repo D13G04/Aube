@@ -8,9 +8,9 @@ struct DiagnosticView: View {
             VStack(spacing: 28) {
                 GlassCard(
                     title: "Tester le concentrateur",
-                    note: "Aube éteint puis allume les lampes choisies et crée des automatisations temporaires dans Maison, qu’elle supprime ensuite."
+                    note: "Aube éteint et allume les lampes choisies plusieurs fois et crée des automatisations temporaires dans Maison, qu’elle supprime ensuite."
                 ) {
-                    Text("Environ 9 minutes. Garde Aube à l’écran et ne touche pas aux lampes.")
+                    Text("Environ \(HubDiagnostic.minutes(lampCount: max(1, model.draft.lampIDs.count))) minutes, moins avec plusieurs lampes. Garde Aube à l’écran et ne touche pas aux lampes.")
                     if case .diagnosing(let text) = model.activity {
                         HStack(spacing: 10) {
                             ProgressView()

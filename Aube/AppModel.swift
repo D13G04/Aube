@@ -244,10 +244,12 @@ final class AppModel {
                 UIApplication.shared.isIdleTimerDisabled = false
                 activity = nil
             }
+            let diagnostic = HubDiagnostic(store: store, lamps: home, programmer: programmer)
+            // Même interrompu, le diagnostic garde ce qu'il a déjà mesuré.
+            defer { if !diagnostic.report.isEmpty { diagnosticReport = diagnostic.report } }
             do {
                 try await inBackgroundTask {
-                    self.diagnosticReport = try await HubDiagnostic(store: store, lamps: self.home, programmer: self.programmer)
-                        .run(lampIDs: lampIDs, home: homeID) { self.activity = .diagnosing($0) }
+                    _ = try await diagnostic.run(lampIDs: lampIDs, home: homeID) { self.activity = .diagnosing($0) }
                 }
             } catch is CancellationError {
                 message = "Diagnostic interrompu. Garde Aube à l’écran jusqu’à la fin."
