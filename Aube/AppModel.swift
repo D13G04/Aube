@@ -167,7 +167,17 @@ final class AppModel {
         draft = draft.clearingExpiredSkip(now: .now)
         forgetMissingLamps()
         guard blocker == nil else { message = blocker; return }
-        do { try await program(draft) } catch { message = failureText(error) }
+        do {
+            try await program(draft)
+            message = tooLateText(now: .now)
+        } catch { message = failureText(error) }
+    }
+
+    /// Le réveil est enregistré, mais son départ est déjà passé : il ne se passerait rien aujourd'hui.
+    private func tooLateText(now: Date) -> String? {
+        guard let missed = RampPlanner.missedOccurrence(for: draft, at: now) else { return nil }
+        let next = RampPlanner.nextOccurrence(for: draft, after: now).map { " Prochaine lumière : \(WakeOutlook.text($0.fullLight, now: now))." } ?? ""
+        return "Trop tard pour cette montée : elle devait commencer à \(WakeOutlook.time(missed.start)).\(next)\nPour l’avoir tout de suite, choisis une heure plus tardive ou une durée plus courte."
     }
 
     /// Rassure quand le réveil précédent est intact ; ne dit rien quand ce n'est pas certain.

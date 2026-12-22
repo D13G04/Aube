@@ -16,8 +16,12 @@ struct WakeOutlook: Equatable {
 
     /// « demain à 07:00 », « mardi à 07:00 », ou « mardi 29 à 07:00 » à partir d'une semaine.
     static func text(_ date: Date, now: Date, calendar: Calendar = .current) -> String {
+        "\(day(date, now: now, calendar: calendar)) à \(time(date, calendar: calendar))"
+    }
+
+    static func time(_ date: Date, calendar: Calendar = .current) -> String {
         let parts = calendar.dateComponents([.hour, .minute], from: date)
-        return "\(day(date, now: now, calendar: calendar)) à \(ClockTime(hour: parts.hour ?? 0, minute: parts.minute ?? 0).text)"
+        return ClockTime(hour: parts.hour ?? 0, minute: parts.minute ?? 0).text
     }
 
     static func day(_ date: Date, now: Date, calendar: Calendar = .current) -> String {

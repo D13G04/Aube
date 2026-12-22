@@ -67,18 +67,27 @@ enum RampPlanner {
 
     /// Prochaine montée complète : une montée déjà commencée ne compte pas.
     static func nextOccurrence(for settings: WakeSettings, after now: Date, calendar: Calendar = .current) -> Occurrence? {
-        guard let alarmTime = settings.alarmTime else { return nil }
+        occurrences(for: settings, from: now, calendar: calendar).first { $0.start > now }
+    }
+
+    /// Montée dont le départ est passé mais pas la fin. Programmée maintenant, elle n'aurait pas lieu :
+    /// sans le premier palier, les suivants attendent des lampes allumées.
+    static func missedOccurrence(for settings: WakeSettings, at now: Date, calendar: Calendar = .current) -> Occurrence? {
+        occurrences(for: settings, from: now, calendar: calendar).first { $0.start <= now && now < $0.alarm }
+    }
+
+    private static func occurrences(for settings: WakeSettings, from now: Date, calendar: Calendar) -> [Occurrence] {
+        guard let alarmTime = settings.alarmTime else { return [] }
         let today = calendar.startOfDay(for: now)
-        for offset in 0...8 {
+        return (0...8).compactMap { offset in
             guard let day = calendar.date(byAdding: .day, value: offset, to: today),
                   settings.weekdays.contains(calendar.component(.weekday, from: day)),
                   let alarm = calendar.date(bySettingHour: alarmTime.hour, minute: alarmTime.minute, second: 0, of: day),
                   let full = calendar.date(byAdding: .minute, value: -settings.effectiveLead, to: alarm),
                   let start = calendar.date(byAdding: .minute, value: -settings.durationMinutes, to: full)
-            else { continue }
-            if settings.source == .sleep, let skipped = settings.skippedAlarm, calendar.isDate(skipped, inSameDayAs: day) { continue }
-            if start > now { return Occurrence(start: start, fullLight: full, alarm: alarm) }
+            else { return nil }
+            if settings.source == .sleep, let skipped = settings.skippedAlarm, calendar.isDate(skipped, inSameDayAs: day) { return nil }
+            return Occurrence(start: start, fullLight: full, alarm: alarm)
         }
-        return nil
     }
 }

@@ -30,6 +30,7 @@
 		A350DA2063F8B198EAFFEB96 /* RampPlannerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A5C3BC192F26A23C9A88B481 /* RampPlannerTests.swift */; };
 		CC479CC9101CB9F096F5C783 /* HomeBackend.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3E716BE0E4CD01E8AE211292 /* HomeBackend.swift */; };
 		D0DBB433670EA79B3FF38831 /* SkippedAlarmTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 20BED45489BAC056AA69E011 /* SkippedAlarmTests.swift */; };
+		D60BBFFDBDB18CD538069956 /* MissedRampTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9728E4144E665F41B7ED7BBF /* MissedRampTests.swift */; };
 		DAF7AFF319E5641D1134C0A1 /* RampTesterTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A68BB4F30297FCF4B0B036B /* RampTesterTests.swift */; };
 		E10907CF4EE51D2593C5A276 /* DiagnosticView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F5E2F56E8A1BD1C3F8C98583 /* DiagnosticView.swift */; };
 		F477C00D1F4A621CA3018E2F /* SleepGuideView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F6FC54C50AEA7BCD4E7259FD /* SleepGuideView.swift */; };
@@ -69,6 +70,7 @@
 		82595C48C5BA5A7969067900 /* HubDiagnosticTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HubDiagnosticTests.swift; sourceTree = "<group>"; };
 		87AB1B216AE2E25063CA87E3 /* WakeProgrammerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WakeProgrammerTests.swift; sourceTree = "<group>"; };
 		8D0AE799340F2B1D4BC96897 /* WakeSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WakeSettings.swift; sourceTree = "<group>"; };
+		9728E4144E665F41B7ED7BBF /* MissedRampTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MissedRampTests.swift; sourceTree = "<group>"; };
 		A5C3BC192F26A23C9A88B481 /* RampPlannerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RampPlannerTests.swift; sourceTree = "<group>"; };
 		A714F10A6F255573060B2B3F /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
 		AF5A1D8043CFF07425800E16 /* HubDiagnostic.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HubDiagnostic.swift; sourceTree = "<group>"; };
@@ -110,6 +112,7 @@
 			isa = PBXGroup;
 			children = (
 				82595C48C5BA5A7969067900 /* HubDiagnosticTests.swift */,
+				9728E4144E665F41B7ED7BBF /* MissedRampTests.swift */,
 				A5C3BC192F26A23C9A88B481 /* RampPlannerTests.swift */,
 				5A68BB4F30297FCF4B0B036B /* RampTesterTests.swift */,
 				20BED45489BAC056AA69E011 /* SkippedAlarmTests.swift */,
@@ -272,6 +275,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				7A445E3F63084A42B69E3193 /* HubDiagnosticTests.swift in Sources */,
+				D60BBFFDBDB18CD538069956 /* MissedRampTests.swift in Sources */,
 				A350DA2063F8B198EAFFEB96 /* RampPlannerTests.swift in Sources */,
 				DAF7AFF319E5641D1134C0A1 /* RampTesterTests.swift in Sources */,
 				D0DBB433670EA79B3FF38831 /* SkippedAlarmTests.swift in Sources */,

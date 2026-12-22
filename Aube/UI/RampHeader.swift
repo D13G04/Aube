@@ -144,10 +144,19 @@ struct RampHeader: View {
 
     private struct Line { var text: String; var icon: String; var isStrong = false }
 
+    /// Seulement avant d'enregistrer : ensuite, une montée commencée est peut-être bien en cours.
+    private func tooLate(now: Date) -> [Line] {
+        guard let missed = RampPlanner.missedOccurrence(for: model.draft, at: now) else { return [] }
+        return [Line(text: "Trop tard : la montée devait commencer à \(WakeOutlook.time(missed.start))", icon: "exclamationmark.triangle.fill", isStrong: true)]
+    }
+
     private func status(now: Date) -> [Line] {
-        guard let outlook = model.outlook(now: now) else { return [Line(text: "Pas encore programmé", icon: "circle.dashed")] }
+        guard let outlook = model.outlook(now: now) else { return [Line(text: "Pas encore programmé", icon: "circle.dashed")] + tooLate(now: now) }
         var lines: [Line] = []
-        if model.hasUnsavedChanges { lines.append(Line(text: "Modifications pas encore enregistrées", icon: "pencil", isStrong: true)) }
+        if model.hasUnsavedChanges {
+            lines.append(Line(text: "Modifications pas encore enregistrées", icon: "pencil", isStrong: true))
+            lines += tooLate(now: now)
+        }
         if let skipped = outlook.skipped {
             lines.append(Line(text: "Pas de lumière \(WakeOutlook.day(skipped, now: now)) : alarme désactivée", icon: "moon.zzz.fill", isStrong: true))
         }
