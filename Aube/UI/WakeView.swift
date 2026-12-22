@@ -2,7 +2,6 @@ import SwiftUI
 
 struct WakeView: View {
     @Bindable var model: AppModel
-    @State private var confirmsStop = false
     @State private var confirmsOrphans = false
 
     var body: some View {
@@ -15,10 +14,8 @@ struct WakeView: View {
                     daySection
                     lampSection
                     rampSection
-                    testSection
                 }
                 .disabled(model.isBusy)
-                if model.active != nil { stopSection }
             }
             .padding(.horizontal, 16)
             .padding(.bottom, 24)
@@ -28,9 +25,6 @@ struct WakeView: View {
         .navigationTitle("Aube")
         .navigationBarTitleDisplayMode(.inline)
         .floatingBar { ProgramBar(model: model) }
-        .confirmationDialog("Arrêter le réveil lumineux ?", isPresented: $confirmsStop, titleVisibility: .visible) {
-            Button("Arrêter le réveil", role: .destructive) { Task { await model.stop() } }
-        }
         .confirmationDialog("Supprimer les éléments nommés « Aube » d’une ancienne installation ?", isPresented: $confirmsOrphans, titleVisibility: .visible) {
             Button("Supprimer de Maison", role: .destructive) { Task { await model.removeOrphans() } }
         }
@@ -109,16 +103,6 @@ struct WakeView: View {
         }
     }
 
-    private var stopSection: some View {
-        VStack(spacing: 8) {
-            Button("Arrêter ce réveil", role: .destructive) { confirmsStop = true }
-                .foregroundStyle(Theme.accent)
-                .frame(minHeight: 44)
-                .disabled(model.isBusy)
-            Note("Retire de Maison les scènes et automatisations créées par Aube.").multilineTextAlignment(.center)
-        }
-    }
-
     private func guideLink(_ title: String) -> some View {
         NavigationLink { SleepGuideView(model: model) } label: {
             HStack {
@@ -179,23 +163,6 @@ struct WakeView: View {
             Slider(value: number(path), in: Double(range.lowerBound)...Double(range.upperBound), step: 5) { Text(title) }
                 .tint(Theme.coral)
                 .accessibilityValue("\(value) \(spokenUnit)")
-        }
-    }
-
-    private var testSection: some View {
-        VStack(spacing: 10) {
-            Button { model.startTest() } label: {
-                Label("Essayer en une minute", systemImage: "play.fill")
-                    .fontWeight(.medium)
-                    .padding(.horizontal, 24)
-                    .padding(.vertical, 8)
-                    .frame(minHeight: 48)
-                    .glass(.capsule, interactive: true)
-                    .contentShape([.interaction, .accessibility], .capsule)
-            }
-            .buttonStyle(.plain)
-            .disabled(model.draft.lampIDs.isEmpty)
-            Note("L’iPhone joue toute la montée, puis remet les lampes comme avant. Garde Aube ouverte.").multilineTextAlignment(.center)
         }
     }
 
@@ -278,8 +245,41 @@ struct DayPicker: View {
 /// La capsule flottante : action principale, avancement, ou confirmation.
 struct ProgramBar: View {
     let model: AppModel
+    @State private var confirmsStop = false
 
     var body: some View {
+        HStack(spacing: 10) {
+            main
+            if model.active != nil && !model.isBusy { stopButton }
+        }
+        // Reste lisible sans cacher la moitié de l'écran.
+        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+        .foregroundStyle(Theme.ink)
+        .padding(.horizontal, 24)
+        .padding(.vertical, 8)
+        .sensoryFeedback(.success, trigger: isUpToDate) { !$0 && $1 }
+        .onChange(of: isUpToDate) { if isUpToDate { AccessibilityNotification.Announcement("Réveil programmé").post() } }
+    }
+
+    private var stopButton: some View {
+        Button { confirmsStop = true } label: {
+            Image(systemName: "power")
+                .font(.system(size: 20, weight: .medium))
+                .foregroundStyle(Theme.accent)
+                .frame(width: 56, height: 56)
+                .glass(.circle, interactive: true)
+                .contentShape([.interaction, .accessibility], .circle)
+        }
+        .buttonStyle(SoftButtonStyle())
+        .accessibilityLabel("Arrêter ce réveil")
+        .confirmationDialog("Arrêter le réveil lumineux ?", isPresented: $confirmsStop, titleVisibility: .visible) {
+            Button("Arrêter le réveil", role: .destructive) { Task { await model.stop() } }
+        } message: {
+            Text("Aube retirera de Maison les scènes et automatisations qu’elle a créées.")
+        }
+    }
+
+    private var main: some View {
         Group {
             switch model.activity {
             case .programming(let value):
@@ -294,7 +294,10 @@ struct ProgramBar: View {
                 .pill()
             case .testing(let level):
                 HStack {
-                    Text("Essai en cours : \(level) %").monospacedDigit()
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Essai en cours : \(level) %").monospacedDigit()
+                        Text("Garde Aube ouverte").font(.footnote)
+                    }
                     Spacer()
                     Button("Arrêter") { model.cancelTest() }
                         .fontWeight(.semibold)
@@ -320,13 +323,6 @@ struct ProgramBar: View {
                 }
             }
         }
-        // Reste lisible sans cacher la moitié de l'écran.
-        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
-        .foregroundStyle(Theme.ink)
-        .padding(.horizontal, 24)
-        .padding(.vertical, 8)
-        .sensoryFeedback(.success, trigger: isUpToDate) { !$0 && $1 }
-        .onChange(of: isUpToDate) { if isUpToDate { AccessibilityNotification.Announcement("Réveil programmé").post() } }
     }
 
     private var isUpToDate: Bool { model.active != nil && !model.hasUnsavedChanges }
