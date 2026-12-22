@@ -1,8 +1,10 @@
 #if DEBUG
 import Foundation
+import Observation
 
 /// Faux Maison en mémoire, pour les tests et le mode démonstration (`-demo`).
-final class SimulatedHomeStore: HomeStore {
+@Observable
+class SimulatedHomeStore: HomeStore {
     struct Failure: LocalizedError { var errorDescription: String? { "Panne simulée" } }
 
     let homeID: UUID
@@ -11,9 +13,9 @@ final class SimulatedHomeStore: HomeStore {
     private(set) var writes: [UUID: (lamps: Set<UUID>, level: Int, turnOn: Bool)] = [:]
     private(set) var callCount = 0
     /// Numéros d'appel (à partir de 1) qui échouent.
-    var failsAt: (Int) -> Bool = { _ in false }
+    @ObservationIgnored var failsAt: (Int) -> Bool = { _ in false }
     /// Appelé après chaque opération réussie, pour vérifier les invariants.
-    var afterEachCall: () -> Void = {}
+    @ObservationIgnored var afterEachCall: () -> Void = {}
     var delay: Duration?
 
     init(homeID: UUID = UUID()) { self.homeID = homeID }
@@ -65,6 +67,24 @@ final class SimulatedHomeStore: HomeStore {
     }
     func removeScene(_ id: UUID, home: UUID) async throws {
         try await call { content.scenes[id] = nil }
+    }
+}
+/// Domicile fictif complet pour `-demo`.
+final class DemoHome: SimulatedHomeStore, HomeBackend {
+    let access = HomeAccess.ready
+    private let list = [("Lampe de chevet", "Chambre"), ("Plafonnier", "Chambre"), ("Lampadaire", "Salon")]
+        .map { Lamp(id: UUID(), name: $0.0, room: $0.1, isReachable: true) }
+    private var states: [UUID: LampState] = [:]
+
+    var homes: [HomeInfo] { [HomeInfo(id: homeID, name: "Maison de démonstration")] }
+    func lamps(home: UUID) -> [Lamp] { list }
+    func hub(home: UUID) -> HubState { .connected }
+    func read(lamp: UUID, home: UUID) async throws -> LampState { states[lamp] ?? LampState(isOn: false, brightness: 100) }
+    func setBrightness(_ value: Int, lamp: UUID, home: UUID) async throws {
+        states[lamp, default: LampState(isOn: false, brightness: 100)].brightness = value
+    }
+    func setPower(_ on: Bool, lamp: UUID, home: UUID) async throws {
+        states[lamp, default: LampState(isOn: false, brightness: 100)].isOn = on
     }
 }
 #endif

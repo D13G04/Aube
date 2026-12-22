@@ -8,6 +8,8 @@
 
 /* Begin PBXBuildFile section */
 		1BBDC47C2BE80A775A88D68D /* Registry.swift in Sources */ = {isa = PBXBuildFile; fileRef = 350202EFB03A6E9225FD4296 /* Registry.swift */; };
+		3D4FB18D7E19EAE7B26A5F3A /* HomeKitService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5CAD5D89FAD60FB418202448 /* HomeKitService.swift */; };
+		3E25C2D59666256C76BEC5B5 /* LampController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 18FBE20670AFC472985B932C /* LampController.swift */; };
 		4DBE4FA0E3DB5C87CA9D8F56 /* WakeProgrammerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 87AB1B216AE2E25063CA87E3 /* WakeProgrammerTests.swift */; };
 		6B7B6F576B5B3BFFF2EEE263 /* AubeApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2CB93FC3155157FDFE9B38D3 /* AubeApp.swift */; };
 		7D05D592D03A1D215DF9B3B4 /* WakeProgrammer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1DDEEC834FF225E4BC3AA0B8 /* WakeProgrammer.swift */; };
@@ -15,6 +17,8 @@
 		8F953B54F7B5F724C848DF52 /* HomeStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = B81FED472C28B61CED113D25 /* HomeStore.swift */; };
 		9F0534B0DAB050A060C283CE /* WakeSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8D0AE799340F2B1D4BC96897 /* WakeSettings.swift */; };
 		A350DA2063F8B198EAFFEB96 /* RampPlannerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A5C3BC192F26A23C9A88B481 /* RampPlannerTests.swift */; };
+		CC479CC9101CB9F096F5C783 /* HomeBackend.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3E716BE0E4CD01E8AE211292 /* HomeBackend.swift */; };
+		DAF7AFF319E5641D1134C0A1 /* RampTesterTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A68BB4F30297FCF4B0B036B /* RampTesterTests.swift */; };
 		F4C3C2706764E01D151E6947 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 4E196C399D9119BFDA939DB9 /* Assets.xcassets */; };
 		F9BD763F2B6D9ADC18F6EFAD /* SimulatedHomeStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5D2D717E8191374E75A2D2B8 /* SimulatedHomeStore.swift */; };
 /* End PBXBuildFile section */
@@ -30,11 +34,15 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
+		18FBE20670AFC472985B932C /* LampController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LampController.swift; sourceTree = "<group>"; };
 		1DDEEC834FF225E4BC3AA0B8 /* WakeProgrammer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WakeProgrammer.swift; sourceTree = "<group>"; };
 		2CB93FC3155157FDFE9B38D3 /* AubeApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AubeApp.swift; sourceTree = "<group>"; };
 		332FA831FCCAE7E4B6BEB881 /* Aube.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Aube.entitlements; sourceTree = "<group>"; };
 		350202EFB03A6E9225FD4296 /* Registry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Registry.swift; sourceTree = "<group>"; };
+		3E716BE0E4CD01E8AE211292 /* HomeBackend.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeBackend.swift; sourceTree = "<group>"; };
 		4E196C399D9119BFDA939DB9 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		5A68BB4F30297FCF4B0B036B /* RampTesterTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RampTesterTests.swift; sourceTree = "<group>"; };
+		5CAD5D89FAD60FB418202448 /* HomeKitService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeKitService.swift; sourceTree = "<group>"; };
 		5D2D717E8191374E75A2D2B8 /* SimulatedHomeStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SimulatedHomeStore.swift; sourceTree = "<group>"; };
 		687252C17082EFEC11E7F8CD /* RampPlanner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RampPlanner.swift; sourceTree = "<group>"; };
 		7523E7E644EDF557B9BFE88E /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
@@ -47,10 +55,20 @@
 /* End PBXFileReference section */
 
 /* Begin PBXGroup section */
+		0B730CD747944E24FF3E7950 /* HomeKit */ = {
+			isa = PBXGroup;
+			children = (
+				3E716BE0E4CD01E8AE211292 /* HomeBackend.swift */,
+				5CAD5D89FAD60FB418202448 /* HomeKitService.swift */,
+			);
+			path = HomeKit;
+			sourceTree = "<group>";
+		};
 		5C11BFCB6B117615423E7114 /* AubeTests */ = {
 			isa = PBXGroup;
 			children = (
 				A5C3BC192F26A23C9A88B481 /* RampPlannerTests.swift */,
+				5A68BB4F30297FCF4B0B036B /* RampTesterTests.swift */,
 				87AB1B216AE2E25063CA87E3 /* WakeProgrammerTests.swift */,
 			);
 			path = AubeTests;
@@ -70,6 +88,7 @@
 			isa = PBXGroup;
 			children = (
 				B81FED472C28B61CED113D25 /* HomeStore.swift */,
+				18FBE20670AFC472985B932C /* LampController.swift */,
 				687252C17082EFEC11E7F8CD /* RampPlanner.swift */,
 				350202EFB03A6E9225FD4296 /* Registry.swift */,
 				5D2D717E8191374E75A2D2B8 /* SimulatedHomeStore.swift */,
@@ -93,6 +112,7 @@
 			children = (
 				2CB93FC3155157FDFE9B38D3 /* AubeApp.swift */,
 				A529866CDD06A496B336D8AC /* Core */,
+				0B730CD747944E24FF3E7950 /* HomeKit */,
 				9A3C601B5794EB88E703C973 /* Resources */,
 			);
 			path = Aube;
@@ -202,6 +222,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				A350DA2063F8B198EAFFEB96 /* RampPlannerTests.swift in Sources */,
+				DAF7AFF319E5641D1134C0A1 /* RampTesterTests.swift in Sources */,
 				4DBE4FA0E3DB5C87CA9D8F56 /* WakeProgrammerTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -211,7 +232,10 @@
 			buildActionMask = 2147483647;
 			files = (
 				6B7B6F576B5B3BFFF2EEE263 /* AubeApp.swift in Sources */,
+				CC479CC9101CB9F096F5C783 /* HomeBackend.swift in Sources */,
+				3D4FB18D7E19EAE7B26A5F3A /* HomeKitService.swift in Sources */,
 				8F953B54F7B5F724C848DF52 /* HomeStore.swift in Sources */,
+				3E25C2D59666256C76BEC5B5 /* LampController.swift in Sources */,
 				7DF8F754B8C064E6E93E0CCC /* RampPlanner.swift in Sources */,
 				1BBDC47C2BE80A775A88D68D /* Registry.swift in Sources */,
 				F9BD763F2B6D9ADC18F6EFAD /* SimulatedHomeStore.swift in Sources */,
