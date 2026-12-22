@@ -79,6 +79,7 @@ final class HomeKitService: NSObject, HomeBackend {
     // MARK: HomeStore
 
     func inventory(home: UUID) -> HomeInventory? {
+        _ = revision
         guard let home = try? find(home: home) else { return nil }
         var result = HomeInventory()
         for scene in home.actionSets where scene.actionSetType == HMActionSetTypeUserDefined {

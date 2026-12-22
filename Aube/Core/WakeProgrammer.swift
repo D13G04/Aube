@@ -1,4 +1,5 @@
 import Foundation
+import Observation
 
 enum ProgrammingError: LocalizedError, Equatable {
     case noTime, noDays, noLamps, homeNotFound, verificationFailed
@@ -24,6 +25,7 @@ enum ProgrammingError: LocalizedError, Equatable {
 
 /// Remplace un réveil par un autre sans jamais laisser l'utilisateur sans réveil :
 /// créer désactivé → vérifier → activer → désactiver l'ancien → supprimer l'ancien.
+@Observable
 final class WakeProgrammer {
     private let store: HomeStore
     private let storage: RegistryStorage
@@ -33,6 +35,12 @@ final class WakeProgrammer {
         self.store = store
         self.storage = storage
         registry = try storage.load()
+    }
+
+    init(empty store: HomeStore, storage: RegistryStorage) {
+        self.store = store
+        self.storage = storage
+        registry = Registry()
     }
 
     // MARK: Programmer

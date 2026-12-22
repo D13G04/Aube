@@ -52,6 +52,13 @@ final class FileRegistryStorage: RegistryStorage {
         return try JSONDecoder().decode(Registry.self, from: Data(contentsOf: url))
     }
 
+    /// Met de côté un registre illisible. Les éléments oubliés réapparaissent dans
+    /// « Éléments d'une ancienne installation », à supprimer sur confirmation.
+    func setAsideCorruptFile() throws {
+        let copy = url.deletingPathExtension().appendingPathExtension("illisible-\(Int(Date.now.timeIntervalSince1970)).json")
+        try FileManager.default.moveItem(at: url, to: copy)
+    }
+
     func save(_ registry: Registry) throws {
         try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
         try JSONEncoder().encode(registry).write(to: url, options: .atomic)
