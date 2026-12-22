@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct SleepGuideView: View {
+    let model: AppModel
     private let shortcut = [
         "Dans Raccourcis, crée un raccourci nommé « \(AppModel.shortcutName) ».",
         "Ajoute l’action d’Horloge qui ignore ou rétablit la prochaine alarme Sommeil, en mode Basculer.",

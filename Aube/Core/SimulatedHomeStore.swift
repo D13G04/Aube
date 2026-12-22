@@ -69,16 +69,22 @@ class SimulatedHomeStore: HomeStore {
         try await call { content.scenes[id] = nil }
     }
 }
-/// Domicile fictif complet pour `-demo`.
+/// Domicile fictif complet pour `-demo`. D'autres arguments montrent un état précis :
+/// `acces-refuse`, `sans-domicile`, `concentrateur-absent`, `concentrateur-deconnecte`,
+/// `lampe-injoignable`, `panne`, et ceux d'`AppModel.showDemoState()`.
 final class DemoHome: SimulatedHomeStore, HomeBackend {
-    let access = HomeAccess.ready
+    static func has(_ argument: String) -> Bool { ProcessInfo.processInfo.arguments.contains(argument) }
+
+    let access: HomeAccess = has("acces-refuse") ? .denied : .ready
     private let list = [("Lampe de chevet", "Chambre"), ("Plafonnier", "Chambre"), ("Lampadaire", "Salon")]
-        .map { Lamp(id: UUID(), name: $0.0, room: $0.1, isReachable: true) }
+        .map { Lamp(id: UUID(), name: $0.0, room: $0.1, isReachable: $0.0 != "Lampe de chevet" || !has("lampe-injoignable")) }
     private var states: [UUID: LampState] = [:]
 
-    var homes: [HomeInfo] { [HomeInfo(id: homeID, name: "Maison de démonstration")] }
+    var homes: [HomeInfo] { Self.has("sans-domicile") ? [] : [HomeInfo(id: homeID, name: "Maison de démonstration")] }
     func lamps(home: UUID) -> [Lamp] { list }
-    func hub(home: UUID) -> HubState { .connected }
+    func hub(home: UUID) -> HubState {
+        Self.has("concentrateur-absent") ? .missing : Self.has("concentrateur-deconnecte") ? .disconnected : .connected
+    }
     func read(lamp: UUID, home: UUID) async throws -> LampState { states[lamp] ?? LampState(isOn: false, brightness: 100) }
     func setBrightness(_ value: Int, lamp: UUID, home: UUID) async throws {
         states[lamp, default: LampState(isOn: false, brightness: 100)].brightness = value

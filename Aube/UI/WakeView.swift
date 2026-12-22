@@ -2,7 +2,7 @@ import SwiftUI
 
 struct WakeView: View {
     @Bindable var model: AppModel
-    @Environment(\.openURL) private var openURL
+    @Environment(\.dynamicTypeSize) private var textSize
     @State private var confirmsStop = false
     @State private var confirmsOrphans = false
 
@@ -31,6 +31,7 @@ struct WakeView: View {
                 }
             }
         }
+        .contentMargins(.top, 8, for: .scrollContent)
         .navigationTitle("Aube")
         .navigationBarTitleDisplayMode(.inline)
         .safeAreaInset(edge: .bottom) { ProgramBar(model: model) }
@@ -47,14 +48,14 @@ struct WakeView: View {
             Section {
                 switch model.hub {
                 case .missing:
-                    Label("Aucun concentrateur dans ce domicile. Il faut un HomePod ou une Apple TV.", systemImage: "homepod.fill")
+                    warning("Aucun concentrateur", "Le réveil a besoin d’un HomePod ou d’une Apple TV dans ce domicile.", icon: "homepod.fill")
                 case .disconnected:
-                    Label("Le concentrateur est déconnecté. Le réveil ne se déclenchera pas tant qu’il est hors ligne.", systemImage: "homepod.fill")
+                    warning("Concentrateur déconnecté", "Le réveil ne se déclenchera pas tant qu’il est hors ligne.", icon: "homepod.fill")
                 case .connected:
                     EmptyView()
                 }
                 if !model.isBusy && !model.programmer.activeIsHealthy {
-                    Label("Des paliers ont été désactivés ou supprimés dans Maison. Reprogramme le réveil.", systemImage: "exclamationmark.triangle.fill")
+                    warning("Réveil incomplet", "Des paliers ont été désactivés ou supprimés dans Maison. Reprogramme le réveil.", icon: "exclamationmark.triangle.fill")
                 }
                 if model.hasOrphans {
                     Button { confirmsOrphans = true } label: {
@@ -65,34 +66,66 @@ struct WakeView: View {
         }
     }
 
+    private func warning(_ title: String, _ detail: String, icon: String) -> some View {
+        Label {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).fontWeight(.semibold)
+                Text(detail).font(.subheadline).foregroundStyle(.secondary)
+            }
+        } icon: {
+            Image(systemName: icon).symbolRenderingMode(.monochrome).foregroundStyle(Theme.accent)
+        }
+        .accessibilityElement(children: .combine)
+    }
+
     private var timeSection: some View {
         Section {
-            Picker("Heure donnée par", selection: $model.draft.source) {
-                Text("Moi").tag(TimeSource.manual)
-                Text("Routine Sommeil").tag(TimeSource.sleep)
+            if textSize.isAccessibilitySize {
+                // Côte à côte, la valeur serait tronquée.
+                VStack(alignment: .leading) {
+                    Text("Heure réglée dans").accessibilityHidden(true)
+                    sourcePicker.labelsHidden().fixedSize()
+                }
+            } else {
+                sourcePicker
             }
             switch model.draft.source {
             case .manual:
                 DatePicker("Pleine lumière à", selection: manualDate, displayedComponents: .hourAndMinute)
             case .sleep:
                 LabeledContent("Dernière alarme reçue", value: model.draft.lastAlarmText)
-                Button("Récupérer l’heure du réveil", systemImage: "arrow.clockwise") {
-                    openURL(AppModel.fetchSleepTimeURL) { opened in
-                        if !opened { model.message = "Raccourcis n’a pas pu s’ouvrir." }
+                if model.draft.sleepTime == nil { guideLink("Configurer la liaison avec Horloge") }
+                FetchSleepTimeButton(model: model)
+                Stepper(value: $model.draft.leadMinutes, in: WakeSettings.leadRange, step: 5) {
+                    if textSize.isAccessibilitySize {
+                        Text("Avance : \(model.draft.leadMinutes) min")
+                    } else {
+                        LabeledContent("Avance sur l’alarme", value: "\(model.draft.leadMinutes) min")
                     }
                 }
-                Stepper(value: $model.draft.leadMinutes, in: WakeSettings.leadRange, step: 5) {
-                    LabeledContent("Avance sur l’alarme", value: "\(model.draft.leadMinutes) min")
-                }
-                NavigationLink("Relier la routine Sommeil") { SleepGuideView() }
+                .accessibilityValue("\(model.draft.leadMinutes) minutes")
+                if model.draft.sleepTime != nil { guideLink("Revoir la configuration") }
             }
         } header: {
             Text("Heure")
         } footer: {
             if model.draft.source == .sleep {
-                Text("La pleine lumière est atteinte \(model.draft.leadMinutes == 0 ? "à l’heure de l’alarme" : "\(model.draft.leadMinutes) min avant l’alarme"). La même heure sert pour tous les jours choisis, jusqu’à la prochaine mise à jour. Si l’alarme des prochaines 24 h est désactivée, les lampes restent éteintes ce jour-là.")
+                Text(model.draft.sleepTime == nil
+                    ? "Commence par la configuration : elle ne se fait qu’une fois."
+                    : "La dernière heure reçue sert pour tous les jours choisis. Si l’alarme des prochaines 24 h est désactivée, les lampes restent éteintes ce jour-là.")
             }
         }
+    }
+
+    private var sourcePicker: some View {
+        Picker("Heure réglée dans", selection: $model.draft.source) {
+            Text("Aube").tag(TimeSource.manual)
+            Text("Horloge").tag(TimeSource.sleep)
+        }
+    }
+
+    private func guideLink(_ title: String) -> some View {
+        NavigationLink(title) { SleepGuideView(model: model) }
     }
 
     private var lampSection: some View {
@@ -109,31 +142,39 @@ struct WakeView: View {
                 Toggle(isOn: selection(of: lamp.id)) {
                     VStack(alignment: .leading) {
                         Text(lamp.name)
-                        Text(lamp.isReachable ? lamp.room : "\(lamp.room) · ne répond pas")
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
+                        Text(lamp.room).font(.footnote).foregroundStyle(.secondary)
+                        if !lamp.isReachable {
+                            HStack(spacing: 4) {
+                                Image(systemName: "exclamationmark.triangle.fill").accessibilityHidden(true)
+                                Text("Ne répond pas")
+                            }
+                            .font(.footnote.weight(.semibold))
+                            .foregroundStyle(Theme.accent)
+                        }
                     }
                 }
             }
         } header: {
             Text("Lampes")
         } footer: {
-            Text("La montée démarre si toutes ces lampes sont éteintes. En éteindre une seule l’arrête.")
+            Text("La montée démarre si les lampes choisies sont toutes éteintes. En éteindre une l’arrête.")
         }
     }
 
     private var rampSection: some View {
         Section("Montée") {
-            VStack(alignment: .leading) {
-                LabeledContent("Durée", value: "\(model.draft.durationMinutes) min")
-                Slider(value: number(\.durationMinutes), in: range(WakeSettings.durationRange), step: 5) { Text("Durée") }
-                    .accessibilityValue("\(model.draft.durationMinutes) minutes")
-            }
-            VStack(alignment: .leading) {
-                LabeledContent("Luminosité finale", value: "\(model.draft.finalBrightness) %")
-                Slider(value: number(\.finalBrightness), in: range(WakeSettings.brightnessRange), step: 5) { Text("Luminosité finale") }
-                    .accessibilityValue("\(model.draft.finalBrightness) pour cent")
-            }
+            slider("Durée", \.durationMinutes, in: WakeSettings.durationRange, unit: "min", spokenUnit: "minutes")
+            slider("Luminosité finale", \.finalBrightness, in: WakeSettings.brightnessRange, unit: "%", spokenUnit: "pour cent")
+        }
+    }
+
+    private func slider(_ title: String, _ path: WritableKeyPath<WakeSettings, Int>, in range: ClosedRange<Int>, unit: String, spokenUnit: String) -> some View {
+        let value = model.draft[keyPath: path]
+        return VStack(alignment: .leading) {
+            // Le curseur annonce déjà le titre et la valeur.
+            LabeledContent(title, value: "\(value) \(unit)").accessibilityHidden(true)
+            Slider(value: number(path), in: Double(range.lowerBound)...Double(range.upperBound), step: 5) { Text(title) }
+                .accessibilityValue("\(value) \(spokenUnit)")
         }
     }
 
@@ -175,8 +216,20 @@ struct WakeView: View {
     private func number(_ path: WritableKeyPath<WakeSettings, Int>) -> Binding<Double> {
         Binding { Double(model.draft[keyPath: path]) } set: { model.draft[keyPath: path] = Int($0.rounded()) }
     }
+}
 
-    private func range(_ r: ClosedRange<Int>) -> ClosedRange<Double> { Double(r.lowerBound)...Double(r.upperBound) }
+/// Lance le raccourci de l'utilisateur, qui renvoie l'heure et l'état de l'alarme.
+struct FetchSleepTimeButton: View {
+    let model: AppModel
+    @Environment(\.openURL) private var openURL
+
+    var body: some View {
+        Button("Récupérer l’heure maintenant", systemImage: "arrow.clockwise") {
+            openURL(AppModel.fetchSleepTimeURL) { opened in
+                if !opened { model.message = "Raccourcis n’a pas pu s’ouvrir." }
+            }
+        }
+    }
 }
 
 struct DayPicker: View {
@@ -194,6 +247,7 @@ struct DayPicker: View {
                 } label: {
                     Text(calendar.veryShortStandaloneWeekdaySymbols[day - 1])
                         .font(.subheadline.weight(.semibold))
+                        .dynamicTypeSize(...DynamicTypeSize.accessibility2)
                         .frame(maxWidth: .infinity, minHeight: 44)
                         .foregroundStyle(isOn ? AnyShapeStyle(Color(.systemBackground)) : AnyShapeStyle(.primary))
                         .background(isOn ? AnyShapeStyle(Theme.accent) : AnyShapeStyle(.fill.tertiary), in: .rect(cornerRadius: 10))
@@ -225,7 +279,7 @@ struct ProgramBar: View {
                 }
             case nil:
                 if let blocker = model.blocker {
-                    Text(blocker).font(.footnote).foregroundStyle(.secondary)
+                    Label(blocker, systemImage: "info.circle.fill").font(.footnote)
                 }
                 if isUpToDate && model.programmer.activeIsHealthy {
                     Label("Réveil programmé", systemImage: "checkmark.circle.fill")
@@ -235,16 +289,18 @@ struct ProgramBar: View {
                     Button { Task { await model.program() } } label: {
                         Text(title)
                             .fontWeight(.semibold)
-                            .foregroundStyle(model.blocker == nil ? AnyShapeStyle(Color(.systemBackground)) : AnyShapeStyle(.secondary))
-                            .frame(maxWidth: .infinity, minHeight: 34)
                     }
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(ProgramButtonStyle())
                     .disabled(model.blocker != nil)
                 }
             }
         }
+        // Reste lisible sans cacher la moitié de l'écran.
+        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
         .padding()
         .background(.bar)
+        .sensoryFeedback(.success, trigger: isUpToDate) { !$0 && $1 }
+        .onChange(of: isUpToDate) { if isUpToDate { AccessibilityNotification.Announcement("Réveil programmé").post() } }
     }
 
     private var isUpToDate: Bool { model.active != nil && !model.hasUnsavedChanges }
@@ -253,5 +309,18 @@ struct ProgramBar: View {
         if model.active == nil { return "Programmer le réveil" }
         if !model.programmer.activeIsHealthy { return "Reprogrammer le réveil" }
         return "Mettre à jour le réveil"
+    }
+}
+
+/// Bouton principal, lisible aussi lorsqu'il est indisponible.
+private struct ProgramButtonStyle: ButtonStyle {
+    @Environment(\.isEnabled) private var isEnabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .foregroundStyle(isEnabled ? AnyShapeStyle(Color(.systemBackground)) : AnyShapeStyle(.primary.opacity(0.65)))
+            .frame(maxWidth: .infinity, minHeight: 48)
+            .background(isEnabled ? Theme.accent : Color(.systemGray5), in: .rect(cornerRadius: 12))
+            .opacity(configuration.isPressed ? 0.7 : 1)
     }
 }

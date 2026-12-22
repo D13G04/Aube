@@ -10,7 +10,7 @@ enum ProgrammingError: LocalizedError, Equatable {
 
     var errorDescription: String? {
         switch self {
-        case .noTime: "La routine Sommeil n’a pas encore transmis d’heure."
+        case .noTime: "Récupère d’abord l’heure de ton réveil."
         case .noDays: "Choisis au moins un jour."
         case .noLamps: "Choisis au moins une lampe."
         case .homeNotFound: "Ce domicile est introuvable dans Maison."

@@ -63,7 +63,8 @@ final class AppModel {
         if home is DemoHome {
             draft = WakeSettings()
             draft.homeID = home.homes.first?.id
-            draft.lampIDs = Set(home.lamps(home: draft.homeID!).prefix(1).map(\.id))
+            draft.lampIDs = Set(homeLamps.prefix(1).map(\.id))
+            if DemoHome.has("sommeil") { draft.source = .sleep }
         }
         #endif
     }
@@ -82,6 +83,7 @@ final class AppModel {
 
     /// Raison qui empêche de programmer, ou `nil`.
     var blocker: String? {
+        if hub == .missing { return "Aucun concentrateur dans ce domicile." }
         if draft.lampIDs.isEmpty { return ProgrammingError.noLamps.errorDescription }
         if draft.weekdays.isEmpty { return ProgrammingError.noDays.errorDescription }
         if draft.alarmTime == nil { return ProgrammingError.noTime.errorDescription }
@@ -109,6 +111,20 @@ final class AppModel {
         #endif
         UserDefaults.standard.set(try? JSONEncoder().encode(draft), forKey: Self.draftKey)
     }
+
+    #if DEBUG
+    /// États de démonstration : `sommeil`, `programme`, `alarme-activee`, `alarme-desactivee`, `tous-les-jours`, `modifie`.
+    func showDemoState() async {
+        guard let demo = home as? DemoHome else { return }
+        let time = ClockTime(hour: 7, minute: 0)
+        if DemoHome.has("alarme-activee") || DemoHome.has("alarme-desactivee") { draft.sleepTime = time; draft.sleepAlarmIsOn = true }
+        if DemoHome.has("tous-les-jours") { draft.weekdays = Set(1...7) }
+        if DemoHome.has("programme") { await program() }
+        if DemoHome.has("alarme-desactivee"), let changed = try? recordSleepAlarm(time, isOn: false) { try? await program(changed) }
+        if DemoHome.has("modifie") { draft.durationMinutes = 45 }
+        if DemoHome.has("panne") { demo.failsAt = { _ in true } }
+    }
+    #endif
 
     // MARK: Actions
 
@@ -151,7 +167,14 @@ final class AppModel {
         draft = draft.clearingExpiredSkip(now: .now)
         forgetMissingLamps()
         guard blocker == nil else { message = blocker; return }
-        do { try await program(draft) } catch { message = error.localizedDescription }
+        do { try await program(draft) } catch { message = failureText(error) }
+    }
+
+    /// Rassure quand le réveil précédent est intact ; ne dit rien quand ce n'est pas certain.
+    private func failureText(_ error: Error) -> String {
+        let isIntact = active != nil && programmer.registry.pending == nil && programmer.activeIsHealthy
+        guard isIntact, !(error is AppError) else { return error.localizedDescription }
+        return "\(error.localizedDescription)\nLe réveil précédent reste programmé."
     }
 
     private func program(_ settings: WakeSettings) async throws {
@@ -213,8 +236,15 @@ final class AppModel {
     static var fetchSleepTimeURL: URL {
         var parts = URLComponents(string: "shortcuts://x-callback-url/run-shortcut")!
         parts.queryItems = [URLQueryItem(name: "name", value: shortcutName)]
-            + ["x-success", "x-cancel", "x-error"].map { URLQueryItem(name: $0, value: "aube://retour") }
+            + [("x-success", "retour"), ("x-cancel", "erreur"), ("x-error", "erreur")]
+                .map { URLQueryItem(name: $0.0, value: "aube://\($0.1)") }
         return parts.url!
+    }
+
+    /// Retour de Raccourcis après « Récupérer l'heure ».
+    func handleReturn(_ url: URL) {
+        guard url.scheme == "aube", url.host() == "erreur" else { return }
+        message = "Le raccourci « \(Self.shortcutName) » s’est arrêté. Vérifie dans Horloge que ton réveil est dans le bon état."
     }
 
     /// Enregistre l'alarme reçue. Renvoie les réglages à programmer, ou `nil` si Maison est déjà à jour.

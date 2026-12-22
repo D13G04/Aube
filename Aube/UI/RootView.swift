@@ -23,7 +23,13 @@ struct RootView: View {
                 WakeView(model: model)
             }
         }
-        .task(id: model.home.access) { await model.prepare() }
+        .task(id: model.home.access) {
+            await model.prepare()
+            #if DEBUG
+            await model.showDemoState()
+            #endif
+        }
+        .onOpenURL { model.handleReturn($0) }
         .alert("Aube", isPresented: Binding(get: { model.message != nil }, set: { if !$0 { model.message = nil } })) {
             Button("OK") {}
         } message: {
