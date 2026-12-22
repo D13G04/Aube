@@ -53,6 +53,15 @@ final class WakeProgrammer {
 
         try await recover()
 
+        // Compte chaque opération, y compris la suppression de l'ancien réveil : sans elle, la barre resterait figée à la fin.
+        let perStep = 4 + settings.lampIDs.count
+        let total = Double(steps.count * perStep + 3 * (registry.active?.triggerIDs.count ?? 0))
+        var done = 0
+        func advance(_ operations: Int = 1) {
+            done += operations
+            progress(min(Double(done) / total, 1))
+        }
+
         let code = Generation.newCode()
         registry.pending = Generation(
             code: code, homeID: home, settings: settings,
@@ -60,11 +69,11 @@ final class WakeProgrammer {
         )
         do {
             try save()
-            try await build(steps, home: home, progress: progress)
+            try await build(steps, home: home, advance: advance)
             try verify(steps, home: home)
-            for (index, id) in (registry.pending?.triggerIDs ?? []).enumerated() {
+            for id in registry.pending?.triggerIDs ?? [] {
                 try await store.setEnabled(true, trigger: id, home: home)
-                progress(0.8 + 0.15 * Double(index + 1) / Double(steps.count))
+                advance()
             }
         } catch {
             await discardPending()
@@ -73,7 +82,7 @@ final class WakeProgrammer {
 
         // Le nouveau réveil fonctionne ; l'ancien ne s'arrête que maintenant.
         do {
-            if let old = registry.active { try await disable(old) }
+            if let old = registry.active { try await disable(old) { advance() } }
             var next = registry
             if let old = next.active { next.trash.append(old) }
             next.active = next.pending
@@ -90,7 +99,7 @@ final class WakeProgrammer {
             await discardPending()
             throw error
         }
-        await emptyTrash()
+        await emptyTrash { advance() }
         progress(1)
     }
 
@@ -158,22 +167,25 @@ final class WakeProgrammer {
 
     private func save() throws { try storage.save(registry) }
 
-    private func build(_ steps: [ScheduledStep], home: UUID, progress: (Double) -> Void) async throws {
+    private func build(_ steps: [ScheduledStep], home: UUID, advance: (Int) -> Void) async throws {
         guard let plan = registry.pending else { return }
         for (index, step) in steps.enumerated() {
             let name = plan.names[index]
             let scene = try await store.addScene(named: name, home: home)
             registry.pending?.sceneIDs.append(scene)
             try save()
+            advance(1)
             try await store.fillScene(scene, lamps: plan.settings.lampIDs, level: step.level, turnOn: step.isFirst, home: home)
+            advance(plan.settings.lampIDs.count)
             let trigger = try await store.addTrigger(TriggerSpec(
                 name: name, time: step.time, weekdays: step.weekdays, lampIDs: plan.settings.lampIDs,
                 condition: step.isFirst ? .allOff : .allOnAtMost(step.level)
             ), home: home)
             registry.pending?.triggerIDs.append(trigger)
             try save()
+            advance(1)
             try await store.link(trigger: trigger, to: scene, home: home)
-            progress(0.8 * Double(index + 1) / Double(steps.count))
+            advance(1)
         }
     }
 
@@ -189,10 +201,11 @@ final class WakeProgrammer {
         }
     }
 
-    private func disable(_ generation: Generation) async throws {
+    private func disable(_ generation: Generation, onEach: () -> Void = {}) async throws {
         guard let inventory = store.inventory(home: generation.homeID) else { return }
         for id in generation.triggerIDs where inventory.triggers[id]?.isEnabled == true {
             try await store.setEnabled(false, trigger: id, home: generation.homeID)
+            onEach()
         }
     }
 
@@ -214,10 +227,10 @@ final class WakeProgrammer {
     }
 
     /// Ce qui résiste reste dans la corbeille pour le prochain essai.
-    private func emptyTrash() async {
+    private func emptyTrash(onEach: () -> Void = {}) async {
         for generation in registry.trash {
             do {
-                try await delete(generation)
+                try await delete(generation, onEach: onEach)
                 registry.trash.removeAll { $0.code == generation.code }
                 try? save()
             } catch { continue }
@@ -225,7 +238,7 @@ final class WakeProgrammer {
     }
 
     /// Désactive tout avant de supprimer, pour qu'un échec ne laisse pas un réveil fantôme.
-    private func delete(_ generation: Generation) async throws {
+    private func delete(_ generation: Generation, onEach: () -> Void = {}) async throws {
         let home = generation.homeID
         guard let inventory = store.inventory(home: home) else { return }
         let names = Set(generation.names)
@@ -236,10 +249,10 @@ final class WakeProgrammer {
             do { try await store.setEnabled(false, trigger: id, home: home) } catch { failure = error }
         }
         for id in triggers.keys {
-            do { try await store.removeTrigger(id, home: home) } catch { failure = error }
+            do { try await store.removeTrigger(id, home: home); onEach() } catch { failure = error }
         }
         for id in scenes.keys {
-            do { try await store.removeScene(id, home: home) } catch { failure = error }
+            do { try await store.removeScene(id, home: home); onEach() } catch { failure = error }
         }
         if let failure { throw failure }
     }

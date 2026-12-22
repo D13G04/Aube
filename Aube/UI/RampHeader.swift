@@ -81,8 +81,13 @@ struct RampHeader: View {
                 }
             }
         }
-        .animation(reduceMotion ? nil : .smooth(duration: 0.8), value: current)
+        .animation(reduceMotion ? nil : .smooth(duration: isClimbing(current) ? 2.4 : 0.8), value: current)
         .animation(reduceMotion ? nil : .smooth, value: model.draft.finalBrightness)
+    }
+
+    /// Un palier de l'essai dure environ trois secondes : le soleil glisse de l'un à l'autre au lieu de sauter.
+    private func isClimbing(_ current: Int) -> Bool {
+        if case .testing = model.activity { current > 0 } else { false }
     }
 
     private func sun(level: Double) -> some View {

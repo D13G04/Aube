@@ -20,7 +20,7 @@ final class AppModel {
     static let shared = AppModel()
 
     enum Activity: Equatable {
-        case programming(Double), stopping, testing(level: Int)
+        case programming(Double), stopping, testing(level: Int), previewing
     }
 
     let home: any HomeBackend
@@ -195,6 +195,8 @@ final class AppModel {
         defer { activity = nil }
         try await inBackgroundTask {
             try await self.programmer.program(settings) { self.activity = .programming($0) }
+            // Laisse la barre glisser jusqu'au bout avant de disparaître.
+            try? await Task.sleep(for: .milliseconds(600))
         }
     }
 
@@ -216,23 +218,32 @@ final class AppModel {
         guard !isBusy, let homeID = draft.homeID, !draft.lampIDs.isEmpty else { return }
         let steps = RampPlanner.steps(durationMinutes: draft.durationMinutes, finalBrightness: draft.finalBrightness)
         let lampIDs = draft.lampIDs
-        activity = .testing(level: 0)
+        playOnLamps(.testing(level: 0)) {
+            let outcome = try await RampTester(lamps: self.home).run(steps: steps, lampIDs: lampIDs, home: homeID) {
+                self.activity = .testing(level: steps[$0].level)
+            }
+            if outcome == .lampTurnedOff { self.message = "Lampe éteinte : la montée s’est arrêtée, comme elle le fera au réveil." }
+        }
+    }
+
+    /// Allume tout de suite les lampes à la luminosité finale ; le curseur reste réglable.
+    func startPreview() {
+        guard !isBusy, let homeID = draft.homeID, !draft.lampIDs.isEmpty else { return }
+        let lampIDs = draft.lampIDs
+        playOnLamps(.previewing) {
+            try await LightPreview(lamps: self.home).run(lampIDs: lampIDs, home: homeID) { self.draft.finalBrightness }
+        }
+    }
+
+    private func playOnLamps(_ kind: Activity, _ work: @escaping () async throws -> Void) {
+        activity = kind
         testTask = Task {
             UIApplication.shared.isIdleTimerDisabled = true
             defer {
                 UIApplication.shared.isIdleTimerDisabled = false
                 activity = nil
             }
-            do {
-                try await inBackgroundTask {
-                    let outcome = try await RampTester(lamps: self.home).run(steps: steps, lampIDs: lampIDs, home: homeID) {
-                        self.activity = .testing(level: steps[$0].level)
-                    }
-                    if outcome == .lampTurnedOff { self.message = "Lampe éteinte : la montée s’est arrêtée, comme elle le fera au réveil." }
-                }
-            } catch {
-                message = "L’essai a échoué : \(error.localizedDescription)"
-            }
+            do { try await inBackgroundTask(work) } catch { message = "L’essai a échoué : \(error.localizedDescription)" }
         }
     }
 

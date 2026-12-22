@@ -57,6 +57,16 @@ struct WakeProgrammerTests {
         #expect(p.registry == Registry())
     }
 
+    /// Suppression de l'ancien réveil comprise : ni recul, ni palier figé, ni grand saut.
+    @Test func progressMovesEvenlyToTheEnd() async throws {
+        let p = try WakeProgrammer(store: store, storage: storage)
+        try await p.program(settings())
+        var values = [0.0]
+        try await p.program(settings(hour: 8)) { values.append($0) }
+        #expect(values.last == 1)
+        #expect(zip(values, values.dropFirst()).allSatisfy { $1 >= $0 && $1 - $0 < 0.05 })
+    }
+
     /// Fait échouer tour à tour chacun des appels à Maison.
     @Test func aSingleFailureAnywhereLeavesExactlyOneWorkingWake() async throws {
         var k = 1

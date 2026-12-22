@@ -17,9 +17,10 @@ struct WakeView: View {
                         timeSection
                         daySection
                         lampSection
-                        rampSection
                     }
                     .disabled(model.isBusy)
+                    // Pendant l'aperçu, les curseurs changent la lumière en direct.
+                    rampSection.disabled(model.isBusy && model.activity != .previewing)
                 }
                 .padding(.horizontal, 16)
                 .padding(.bottom, 24)
@@ -173,11 +174,15 @@ struct WakeView: View {
         GlassCard(title: "Montée", note: "La lumière est au maximum à l’heure du réveil.") {
             slider("La lumière commence", \.durationMinutes, in: WakeSettings.durationRange, unit: "min avant", spokenUnit: "minutes avant le réveil")
             slider("Luminosité finale", \.finalBrightness, in: WakeSettings.brightnessRange, unit: "%", spokenUnit: "pour cent")
-            Button("Essayer en une minute", systemImage: "play.fill") { model.startTest() }
+            Group {
+                Button("Voir la lumière finale", systemImage: "lightbulb.fill") { model.startPreview() }
+                    .accessibilityHint("Tes lampes s’allument à cette luminosité, jusqu’à ce que tu arrêtes.")
+                Button("Essayer en une minute", systemImage: "play.fill") { model.startTest() }
+                    .accessibilityHint("Tes lampes s’allument, puis reviennent à leur état.")
+            }
             .foregroundStyle(Theme.accent)
             .frame(minHeight: 28)
-            .disabled(model.draft.lampIDs.isEmpty)
-            .accessibilityHint("Tes lampes s’allument, puis reviennent à leur état.")
+            .disabled(model.isBusy || model.draft.lampIDs.isEmpty)
         }
     }
 
@@ -268,6 +273,27 @@ struct DayPicker: View {
     }
 }
 
+/// Barre de progression qui glisse sans à-coups : le ressort garde son élan quand la valeur change en route.
+struct SmoothBar: View {
+    let value: Double
+
+    var body: some View {
+        Capsule()
+            .fill(Theme.ink.opacity(0.15))
+            .overlay {
+                GeometryReader { geo in
+                    Capsule().fill(Theme.coral).frame(width: max(5, geo.size.width * value))
+                }
+            }
+            .clipShape(.capsule)
+            .frame(height: 5)
+            .animation(.smooth(duration: 1.2), value: value)
+            .accessibilityElement()
+            .accessibilityLabel("Progression")
+            .accessibilityValue(value.formatted(.percent.precision(.fractionLength(0))))
+    }
+}
+
 /// La capsule flottante : action principale, avancement, ou confirmation.
 struct ProgramBar: View {
     let model: AppModel
@@ -309,9 +335,11 @@ struct ProgramBar: View {
         Group {
             switch model.activity {
             case .programming(let value):
-                ProgressView(value: value) { Text("Enregistrement dans Maison…").font(.footnote) }
-                    .tint(Theme.coral)
-                    .pill()
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Enregistrement dans Maison…").font(.footnote)
+                    SmoothBar(value: value)
+                }
+                .pill()
             case .stopping:
                 HStack(spacing: 10) {
                     ProgressView()
@@ -319,19 +347,9 @@ struct ProgramBar: View {
                 }
                 .pill()
             case .testing(let level):
-                HStack {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Essai en cours : \(level) %").monospacedDigit()
-                        Text("Garde Aube ouverte").font(.footnote)
-                    }
-                    Spacer()
-                    Button("Arrêter") { model.cancelTest() }
-                        .fontWeight(.semibold)
-                        .foregroundStyle(Theme.accent)
-                        .frame(minHeight: 44)
-                        .accessibilityLabel("Arrêter l’essai")
-                }
-                .pill()
+                running("Essai en cours : \(level) %", "Garde Aube ouverte", stop: "Arrêter l’essai")
+            case .previewing:
+                running("Lumière finale : \(model.draft.finalBrightness) %", "Ajuste-la avec le curseur", stop: "Arrêter l’aperçu")
             case nil:
                 if isUpToDate && model.programmer.activeIsHealthy {
                     Label("Réveil programmé", systemImage: "checkmark").fontWeight(.medium).pill()
@@ -349,6 +367,22 @@ struct ProgramBar: View {
                 }
             }
         }
+    }
+
+    private func running(_ title: String, _ detail: String, stop: String) -> some View {
+        HStack {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).monospacedDigit()
+                Text(detail).font(.footnote)
+            }
+            Spacer()
+            Button("Arrêter") { model.cancelTest() }
+                .fontWeight(.semibold)
+                .foregroundStyle(Theme.accent)
+                .frame(minHeight: 44)
+                .accessibilityLabel(stop)
+        }
+        .pill()
     }
 
     private var isUpToDate: Bool { model.active != nil && !model.hasUnsavedChanges }
