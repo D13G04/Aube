@@ -132,6 +132,19 @@ final class WakeProgrammer {
             && active.sceneIDs.allSatisfy { inventory.scenes[$0] != nil }
     }
 
+    // MARK: Éléments temporaires
+
+    /// Inscrit des noms à supprimer avant de créer les éléments : même interrompu, rien ne reste dans Maison.
+    func reserveTemporary(count: Int, home: UUID) throws -> [String] {
+        let code = Generation.newCode()
+        let names = (0..<count).map { Generation.name(code: code, index: $0) }
+        registry.trash.append(Generation(code: code, homeID: home, settings: WakeSettings(), names: names))
+        try save()
+        return names
+    }
+
+    func removeTemporary() async { await emptyTrash() }
+
     // MARK: Éléments d'une installation précédente
 
     /// Éléments nommés par Aube mais absents du registre, par exemple après une réinstallation.

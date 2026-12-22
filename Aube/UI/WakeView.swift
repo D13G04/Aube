@@ -22,6 +22,7 @@ struct WakeView: View {
                 testSection
             }
             .disabled(model.isBusy)
+            Section { NavigationLink("Diagnostic du concentrateur") { DiagnosticView(model: model) } }
             if model.active != nil {
                 Section {
                     Button("Arrêter ce réveil", role: .destructive) { confirmsStop = true }
@@ -228,6 +229,8 @@ struct ProgramBar: View {
                     Spacer()
                     Button("Arrêter l’essai") { model.cancelTest() }.buttonStyle(.bordered)
                 }
+            case .diagnosing(let text):
+                ProgressView(text)
             case nil:
                 if let blocker = model.blocker {
                     Text(blocker).font(.footnote).foregroundStyle(.secondary)
