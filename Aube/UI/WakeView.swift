@@ -75,7 +75,7 @@ struct WakeView: View {
             case .manual:
                 DatePicker("Pleine lumière à", selection: manualDate, displayedComponents: .hourAndMinute)
             case .sleep:
-                LabeledContent("Dernière alarme reçue", value: lastAlarm)
+                LabeledContent("Dernière alarme reçue", value: model.draft.lastAlarmText)
                 Button("Récupérer l’heure du réveil", systemImage: "arrow.clockwise") {
                     openURL(AppModel.fetchSleepTimeURL) { opened in
                         if !opened { model.message = "Raccourcis n’a pas pu s’ouvrir." }
@@ -144,11 +144,6 @@ struct WakeView: View {
         } footer: {
             Text("L’iPhone joue toute la montée, puis remet les lampes comme avant. Garde Aube ouverte.")
         }
-    }
-
-    private var lastAlarm: String {
-        guard let time = model.draft.sleepTime else { return "Aucune" }
-        return model.draft.skippedAlarm == nil ? time.text : "\(time.text), désactivée"
     }
 
     // MARK: Liaisons

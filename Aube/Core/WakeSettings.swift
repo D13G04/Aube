@@ -35,6 +35,8 @@ struct WakeSettings: Codable, Equatable {
     var manualTime = ClockTime(hour: 7, minute: 0)
     /// Dernière heure reçue de la routine Sommeil.
     var sleepTime: ClockTime?
+    /// État reçu avec cette heure ; `nil` pour des réglages enregistrés avant l'ajout de ce champ.
+    var sleepAlarmIsOn: Bool?
     /// Alarme Sommeil désactivée par l'utilisateur : pas de lumière ce jour-là.
     var skippedAlarm: Date?
     /// Avance de la pleine lumière sur l'alarme Sommeil, en minutes.
@@ -48,6 +50,17 @@ struct WakeSettings: Codable, Equatable {
 
     /// Heure de l'alarme ; `nil` si la routine Sommeil n'a encore rien transmis.
     var alarmTime: ClockTime? { source == .manual ? manualTime : sleepTime }
+
+    /// Dernière alarme reçue, telle quelle : sans rapport avec les jours choisis.
+    var lastAlarmText: String {
+        guard let sleepTime else { return "Aucune" }
+        // Avant `sleepAlarmIsOn`, seul un jour ignoré prouvait que l'alarme était désactivée.
+        switch sleepAlarmIsOn ?? (skippedAlarm == nil ? nil : false) {
+        case true?: return "\(sleepTime.text), activée"
+        case false?: return "\(sleepTime.text), désactivée"
+        case nil: return sleepTime.text
+        }
+    }
 
     var effectiveLead: Int { source == .sleep ? leadMinutes : 0 }
 
@@ -66,6 +79,7 @@ struct WakeSettings: Codable, Equatable {
     func receiving(_ time: ClockTime, isOn: Bool, now: Date, calendar: Calendar = .current) -> WakeSettings {
         var result = self
         result.sleepTime = time
+        result.sleepAlarmIsOn = isOn
         result.skippedAlarm = nil
         guard !isOn, let alarm = calendar.nextDate(
             after: now, matching: DateComponents(hour: time.hour, minute: time.minute), matchingPolicy: .nextTime)

@@ -16,6 +16,7 @@ struct SkippedAlarmTests {
         var s = WakeSettings()
         s.source = .sleep
         s.sleepTime = seven
+        s.sleepAlarmIsOn = true
         return s
     }
 
@@ -36,12 +37,16 @@ struct SkippedAlarmTests {
     @Test func theDayComesBackOnceTheAlarmHasPassed() {
         let off = settings.receiving(seven, isOn: false, now: at(21, 22))
         #expect(off.clearingExpiredSkip(now: at(22, 6)) == off)
-        #expect(off.clearingExpiredSkip(now: at(22, 8)) == settings)
+        let after = off.clearingExpiredSkip(now: at(22, 8))
+        #expect(after.skippedAlarm == nil)
+        #expect(after.programsSameWake(as: settings))
     }
 
     @Test func aWeekendAlarmDoesNotSkipMonday() {
         // Vendredi 25 au soir : l'alarme de samedi n'est pas un jour d'Aube.
-        #expect(settings.receiving(seven, isOn: false, now: at(25, 22)).skippedAlarm == nil)
+        let off = settings.receiving(seven, isOn: false, now: at(25, 22))
+        #expect(off.skippedAlarm == nil)
+        #expect(off.lastAlarmText == "07:00, désactivée")
     }
 
     @Test func disablingDuringTheRampDoesNotSkipTomorrow() {
@@ -57,7 +62,34 @@ struct SkippedAlarmTests {
     @Test func settingsSavedByThePreviousVersionStillLoad() throws {
         var json = try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(settings)) as? [String: Any])
         json["skippedAlarm"] = nil
-        let data = try JSONSerialization.data(withJSONObject: json)
-        #expect(try JSONDecoder().decode(WakeSettings.self, from: data) == settings)
+        json["sleepAlarmIsOn"] = nil
+        let loaded = try JSONDecoder().decode(WakeSettings.self, from: JSONSerialization.data(withJSONObject: json))
+        #expect(loaded.sleepAlarmIsOn == nil)
+        #expect(loaded.lastAlarmText == "07:00")
+        #expect(loaded.programsSameWake(as: settings))
+    }
+
+    /// `registre.json` contient les réglages du réveil en service.
+    @Test func aRegistrySavedByThePreviousVersionStillLoads() throws {
+        let home = "11111111-1111-1111-1111-111111111111"
+        let data = Data("""
+        {"active":{"code":"ABCD","homeID":"\(home)","names":["Aube ABCD 01"],"sceneIDs":[],"triggerIDs":[],
+        "settings":{"source":"sleep","manualTime":{"hour":7,"minute":0},"sleepTime":{"hour":7,"minute":0},
+        "skippedAlarm":800000000,"leadMinutes":5,"weekdays":[2,3],"homeID":"\(home)","lampIDs":["\(home)"],
+        "durationMinutes":30,"finalBrightness":80}},"trash":[]}
+        """.utf8)
+        let active = try #require(JSONDecoder().decode(Registry.self, from: data).active)
+        #expect(active.settings.leadMinutes == 5)
+        #expect(active.settings.lastAlarmText == "07:00, désactivée")
+    }
+
+    @Test func theReceivedStateIsAlwaysShown() {
+        #expect(WakeSettings().lastAlarmText == "Aucune")
+        #expect(settings.receiving(seven, isOn: true, now: at(21, 22)).lastAlarmText == "07:00, activée")
+        // Jour coché, jour non coché, puis alarme passée : l'état reçu ne change pas.
+        for now in [at(21, 22), at(25, 22)] {
+            let off = settings.receiving(seven, isOn: false, now: now)
+            #expect(off.clearingExpiredSkip(now: at(28, 12)).lastAlarmText == "07:00, désactivée")
+        }
     }
 }

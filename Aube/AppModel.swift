@@ -73,6 +73,8 @@ final class AppModel {
     var active: Generation? { programmer.registry.active }
     var isBusy: Bool { activity != nil }
 
+    func outlook(now: Date) -> WakeOutlook? { active.map { WakeOutlook(active: $0.settings, now: now) } }
+
     var hasUnsavedChanges: Bool {
         guard let active else { return false }
         return !draft.programsSameWake(as: active.settings) || draft.source != active.settings.source
@@ -83,6 +85,7 @@ final class AppModel {
         if draft.lampIDs.isEmpty { return ProgrammingError.noLamps.errorDescription }
         if draft.weekdays.isEmpty { return ProgrammingError.noDays.errorDescription }
         if draft.alarmTime == nil { return ProgrammingError.noTime.errorDescription }
+        if draft.programmedWeekdays.isEmpty { return "L’alarme du seul jour choisi est désactivée." }
         return nil
     }
 

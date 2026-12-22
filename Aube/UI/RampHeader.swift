@@ -72,13 +72,13 @@ struct RampHeader: View {
     }
 
     private func status(now: Date) -> String {
-        guard let active = model.active else { return "Pas encore programmé" }
-        guard let next = RampPlanner.nextOccurrence(for: active.settings, after: now) else { return "Programmé" }
-        let day = next.fullLight.formatted(.dateTime.weekday(.wide).locale(Locale(identifier: "fr")))
-        let parts = Calendar.current.dateComponents([.hour, .minute], from: next.fullLight)
-        let hour = ClockTime(hour: parts.hour ?? 0, minute: parts.minute ?? 0).text
-        return model.hasUnsavedChanges
-            ? "Modifié. En service : \(day) à \(hour)"
-            : "Prochaine pleine lumière : \(day) à \(hour)"
+        guard let outlook = model.outlook(now: now) else { return "Pas encore programmé" }
+        let next = outlook.next.map { WakeOutlook.text($0, now: now) }
+        if let skipped = outlook.skipped {
+            let off = "Pas de lumière \(WakeOutlook.day(skipped, now: now)) : alarme désactivée."
+            return next.map { "\(off) Prochaine lumière : \($0)" } ?? off
+        }
+        guard let next else { return "Programmé" }
+        return model.hasUnsavedChanges ? "Modifié. En service : \(next)" : "Prochaine lumière : \(next)"
     }
 }
