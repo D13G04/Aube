@@ -65,12 +65,12 @@ final class HomeKitService: NSObject, HomeBackend {
         }
     }
 
-    private func find(home id: UUID) throws -> HMHome {
+    func find(home id: UUID) throws -> HMHome {
         guard let home = manager.homes.first(where: { $0.uniqueIdentifier == id }) else { throw HomeKitServiceError.homeNotFound }
         return home
     }
 
-    private func find(lamp id: UUID, in home: HMHome) throws -> (power: HMCharacteristic, brightness: HMCharacteristic) {
+    func find(lamp id: UUID, in home: HMHome) throws -> (power: HMCharacteristic, brightness: HMCharacteristic) {
         guard let service = services(in: home).first(where: { $0.uniqueIdentifier == id }),
               let power = service.characteristic(HMCharacteristicTypePowerState),
               let brightness = service.characteristic(HMCharacteristicTypeBrightness)
@@ -110,15 +110,14 @@ final class HomeKitService: NSObject, HomeBackend {
         }
     }
 
-    func addTrigger(_ spec: TriggerSpec, home: UUID) async throws -> UUID {
-        let home = try find(home: home)
+    func predicate(for condition: StepCondition, lamps: Set<UUID>, in home: HMHome) throws -> NSPredicate {
         var conditions: [NSPredicate] = []
-        for id in spec.lampIDs {
+        for id in lamps {
             let lamp = try find(lamp: id, in: home)
             func isOn(_ value: Bool) -> NSPredicate {
                 HMEventTrigger.predicateForEvaluatingTrigger(lamp.power, relatedBy: .equalTo, toValue: NSNumber(value: value))
             }
-            switch spec.condition {
+            switch condition {
             case .allOff:
                 conditions.append(isOn(false))
             case .allOnAtMost(let level):
@@ -127,12 +126,17 @@ final class HomeKitService: NSObject, HomeBackend {
                     lamp.brightness, relatedBy: .lessThanOrEqualTo, toValue: NSNumber(value: level)))
             }
         }
+        return NSCompoundPredicate(andPredicateWithSubpredicates: conditions)
+    }
+
+    func addTrigger(_ spec: TriggerSpec, home: UUID) async throws -> UUID {
+        let home = try find(home: home)
         let trigger = HMEventTrigger(
             name: spec.name,
             events: [HMCalendarEvent(fire: DateComponents(hour: spec.time.hour, minute: spec.time.minute))],
             end: nil,
             recurrences: spec.weekdays.sorted().map { DateComponents(weekday: $0) },
-            predicate: NSCompoundPredicate(andPredicateWithSubpredicates: conditions)
+            predicate: try predicate(for: spec.condition, lamps: spec.lampIDs, in: home)
         )
         try await home.addTrigger(trigger)
         return trigger.uniqueIdentifier

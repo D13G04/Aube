@@ -24,6 +24,13 @@ struct WakeView: View {
         .background { Sky() }
         .navigationTitle("Aube")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                NavigationLink { DiagnosticView(model: model) } label: {
+                    Label("Diagnostic du concentrateur", systemImage: "stethoscope")
+                }
+            }
+        }
         .floatingBar { ProgramBar(model: model) }
         .confirmationDialog("Supprimer les éléments nommés « Aube » d’une ancienne installation ?", isPresented: $confirmsOrphans, titleVisibility: .visible) {
             Button("Supprimer de Maison", role: .destructive) { Task { await model.removeOrphans() } }
@@ -304,6 +311,12 @@ struct ProgramBar: View {
                         .foregroundStyle(Theme.accent)
                         .frame(minHeight: 44)
                         .accessibilityLabel("Arrêter l’essai")
+                }
+                .pill()
+            case .diagnosing(let text):
+                HStack(spacing: 10) {
+                    ProgressView()
+                    Text(text).font(.subheadline)
                 }
                 .pill()
             case nil:

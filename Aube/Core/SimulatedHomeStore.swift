@@ -72,10 +72,19 @@ class SimulatedHomeStore: HomeStore {
 /// Domicile fictif complet pour `-demo`. D'autres arguments montrent un état précis :
 /// `acces-refuse`, `sans-domicile`, `concentrateur-absent`, `concentrateur-deconnecte`,
 /// `lampe-injoignable`, `panne`, et ceux d'`AppModel.showDemoState()`.
-final class DemoHome: SimulatedHomeStore, HomeBackend {
+final class DemoHome: SimulatedHomeStore, HomeBackend, ProbeStore {
     static func has(_ argument: String) -> Bool { ProcessInfo.processInfo.arguments.contains(argument) }
 
     let access: HomeAccess = has("acces-refuse") ? .denied : .ready
+
+    func addProbe(_ probe: Probe, named name: String, at time: ClockTime, weekday: Int, lamps: Set<UUID>, home: UUID) async throws -> UUID {
+        let scene = try await addScene(named: name, home: home)
+        if probe.shouldRun { executed.insert(scene) }
+        return scene
+    }
+    func hasRun(_ scene: UUID, home: UUID) -> Bool { executed.contains(scene) }
+    func technicalDetails(lamps: Set<UUID>, home: UUID) -> String { "démonstration" }
+    private var executed: Set<UUID> = []
     private let list = [("Lampe de chevet", "Chambre"), ("Plafonnier", "Chambre"), ("Lampadaire", "Salon")]
         .map { Lamp(id: UUID(), name: $0.0, room: $0.1, isReachable: $0.0 != "Lampe de chevet" || !has("lampe-injoignable")) }
     private var states: [UUID: LampState] = [:]
