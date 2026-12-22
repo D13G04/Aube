@@ -1,10 +1,14 @@
 import SwiftUI
 
-/// Le prochain réveil et ses vrais paliers : chaque barre est une étape envoyée à Maison.
+/// Le prochain réveil, posé à même le ciel. Chaque barre est un palier envoyé à Maison ;
+/// le soleil attend au sommet, et gravit la montée pendant l'essai.
 struct RampHeader: View {
     let model: AppModel
-    @ScaledMetric(relativeTo: .largeTitle) private var timeSize = 56
-    @ScaledMetric(relativeTo: .subheadline) private var iconWidth = 20
+    @ScaledMetric(relativeTo: .largeTitle) private var timeSize = 84
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private static let chartHeight: CGFloat = 110
+    private static let sunSize: CGFloat = 30
 
     private var steps: [RampStep] {
         RampPlanner.steps(durationMinutes: model.draft.durationMinutes, finalBrightness: model.draft.finalBrightness)
@@ -14,40 +18,37 @@ struct RampHeader: View {
         // « Demain » et l'heure du prochain réveil changent avec le temps.
         TimelineView(.everyMinute) { context in
             let status = status(now: context.date)
-            VStack(alignment: .leading, spacing: 4) {
+            VStack(spacing: 6) {
                 if let fullLight {
                     Text(fullLight)
-                        .font(.system(size: min(timeSize, 84), weight: .light, design: .rounded))
+                        .font(.system(size: min(timeSize, 108), weight: .thin, design: .rounded))
                         .monospacedDigit()
                         .lineLimit(1)
                         .minimumScaleFactor(0.6)
+                        .contentTransition(.numericText())
                 } else {
-                    Text("Heure à récupérer").font(.title.weight(.medium))
+                    Text("Heure à récupérer").font(.largeTitle.weight(.light)).padding(.vertical, 20)
                 }
                 ForEach(status, id: \.text) { line in
-                    HStack(alignment: .firstTextBaseline, spacing: 6) {
-                        Image(systemName: line.icon).imageScale(.small).frame(width: iconWidth)
-                        Text(line.text)
-                    }
-                    .font(.subheadline.weight(line.isStrong ? .semibold : .regular))
+                    Text("\(Image(systemName: line.icon))  \(line.text)")
+                        .font(.subheadline.weight(line.isStrong ? .semibold : .regular))
                 }
-                .foregroundStyle(.white.opacity(0.9))
-                chart.padding(.top, 16)
+                chart.padding(.top, 4).zIndex(-1) // le halo passe derrière les textes
                 if let start, let fullLight {
                     HStack {
                         Text(start)
                         Spacer()
                         Text(fullLight)
                     }
-                    .font(.caption)
+                    .font(.footnote)
                     .monospacedDigit()
-                    .foregroundStyle(.white.opacity(0.8))
                 }
             }
-            .foregroundStyle(.white)
-            .padding(20)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Theme.sky, in: .rect(cornerRadius: 24))
+            .multilineTextAlignment(.center)
+            .foregroundStyle(Theme.ink)
+            .padding(.horizontal, 12)
+            .frame(maxWidth: .infinity)
+            .contentShape(.accessibility, .rect) // sans le halo du soleil
             .accessibilityElement()
             .accessibilityLabel(summary)
             .accessibilityValue(status.map(\.text).joined(separator: ". "))
@@ -56,21 +57,51 @@ struct RampHeader: View {
 
     /// Barres de même largeur : l'écart réel entre deux paliers (1 ou 2 min, arrondi) n'apprend rien.
     private var chart: some View {
-        HStack(alignment: .bottom, spacing: 3) {
-            ForEach(steps, id: \.offset) { step in
-                let level = Double(step.level) / 100
-                UnevenRoundedRectangle(topLeadingRadius: 3, topTrailingRadius: 3)
-                    .fill(Theme.coral.mix(with: Theme.glow, by: level))
-                    .opacity(isReached(step.level) ? 1 : 0.35)
-                    .frame(height: max(3, 96 * level))
+        let steps = steps
+        let current = currentIndex(in: steps)
+        return HStack(alignment: .bottom, spacing: 5) {
+            ForEach(steps.indices, id: \.self) { i in
+                let level = Double(steps[i].level) / 100
+                Capsule()
+                    .fill(LinearGradient(colors: [Theme.coral.mix(with: Theme.glow, by: level), Theme.coral.opacity(0.55)], startPoint: .top, endPoint: .bottom))
+                    .opacity(i <= current ? 1 : 0.3)
+                    .frame(height: barHeight(steps[i]))
             }
         }
-        .frame(height: 96, alignment: .bottom)
+        .frame(height: Self.chartHeight + Self.sunSize + 8, alignment: .bottom)
+        .overlay {
+            GeometryReader { geo in
+                if current >= 0 {
+                    let slot = (geo.size.width + 5) / CGFloat(steps.count)
+                    sun(level: Double(steps[current].level) / 100)
+                        .position(
+                            x: slot * (CGFloat(current) + 0.5) - 2.5,
+                            y: geo.size.height - barHeight(steps[current]) - Self.sunSize / 2 - 6
+                        )
+                }
+            }
+        }
+        .animation(reduceMotion ? nil : .smooth(duration: 0.8), value: current)
+        .animation(reduceMotion ? nil : .smooth, value: model.draft.finalBrightness)
     }
 
-    private func isReached(_ level: Int) -> Bool {
-        if case .testing(let current) = model.activity { return level <= current }
-        return fullLight != nil
+    private func sun(level: Double) -> some View {
+        Circle()
+            .fill(RadialGradient(colors: [Theme.glow, Theme.peach, Theme.coral], center: .center, startRadius: 0, endRadius: Self.sunSize * 0.75))
+            .frame(width: Self.sunSize, height: Self.sunSize)
+            .background {
+                Circle()
+                    .fill(RadialGradient(colors: [Theme.glow.opacity(0.35 + 0.5 * level), Theme.peach.opacity(0)], center: .center, startRadius: 0, endRadius: 40 + 80 * level))
+                    .frame(width: 260, height: 260)
+            }
+    }
+
+    private func barHeight(_ step: RampStep) -> CGFloat { max(5, Self.chartHeight * CGFloat(step.level) / 100) }
+
+    /// Palier où se trouve le soleil ; -1 tant que l'heure est inconnue.
+    private func currentIndex(in steps: [RampStep]) -> Int {
+        if case .testing(let level) = model.activity { return max(0, steps.lastIndex { $0.level <= level } ?? 0) }
+        return fullLight == nil ? -1 : steps.count - 1
     }
 
     private var fullLight: String? { model.draft.fullLightMinutes.map { ClockTime(minutes: $0).text } }

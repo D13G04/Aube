@@ -2,39 +2,32 @@ import SwiftUI
 
 struct WakeView: View {
     @Bindable var model: AppModel
-    @Environment(\.dynamicTypeSize) private var textSize
     @State private var confirmsStop = false
     @State private var confirmsOrphans = false
 
     var body: some View {
-        Form {
-            Section {
+        ScrollView {
+            VStack(spacing: 28) {
                 RampHeader(model: model)
-                    .listRowInsets(EdgeInsets())
-                    .listRowBackground(Color.clear)
-            }
-            warnings
-            Group {
-                timeSection
-                Section("Jours") { DayPicker(selection: $model.draft.weekdays) }
-                lampSection
-                rampSection
-                testSection
-            }
-            .disabled(model.isBusy)
-            if model.active != nil {
-                Section {
-                    Button("Arrêter ce réveil", role: .destructive) { confirmsStop = true }
-                        .disabled(model.isBusy)
-                } footer: {
-                    Text("Retire de Maison les scènes et automatisations créées par Aube.")
+                warnings
+                Group {
+                    timeSection
+                    daySection
+                    lampSection
+                    rampSection
+                    testSection
                 }
+                .disabled(model.isBusy)
+                if model.active != nil { stopSection }
             }
+            .padding(.horizontal, 16)
+            .padding(.bottom, 24)
         }
-        .contentMargins(.top, 8, for: .scrollContent)
+        .foregroundStyle(Theme.ink)
+        .background { Sky() }
         .navigationTitle("Aube")
         .navigationBarTitleDisplayMode(.inline)
-        .safeAreaInset(edge: .bottom) { ProgramBar(model: model) }
+        .floatingBar { ProgramBar(model: model) }
         .confirmationDialog("Arrêter le réveil lumineux ?", isPresented: $confirmsStop, titleVisibility: .visible) {
             Button("Arrêter le réveil", role: .destructive) { Task { await model.stop() } }
         }
@@ -45,7 +38,7 @@ struct WakeView: View {
 
     @ViewBuilder private var warnings: some View {
         if model.hub != .connected || (!model.isBusy && !model.programmer.activeIsHealthy) || model.hasOrphans {
-            Section {
+            GlassCard {
                 switch model.hub {
                 case .missing:
                     warning("Aucun concentrateur", "Le réveil a besoin d’un HomePod ou d’une Apple TV dans ce domicile.", icon: "homepod.fill")
@@ -70,7 +63,7 @@ struct WakeView: View {
         Label {
             VStack(alignment: .leading, spacing: 2) {
                 Text(title).fontWeight(.semibold)
-                Text(detail).font(.subheadline).foregroundStyle(.secondary)
+                Text(detail).font(.subheadline)
             }
         } icon: {
             Image(systemName: icon).symbolRenderingMode(.monochrome).foregroundStyle(Theme.accent)
@@ -79,70 +72,83 @@ struct WakeView: View {
     }
 
     private var timeSection: some View {
-        Section {
-            if textSize.isAccessibilitySize {
-                // Côte à côte, la valeur serait tronquée.
-                VStack(alignment: .leading) {
-                    Text("Heure réglée dans").accessibilityHidden(true)
-                    sourcePicker.labelsHidden().fixedSize()
-                }
-            } else {
-                sourcePicker
+        GlassCard(title: "Heure réglée dans", note: timeNote) {
+            Picker("Heure réglée dans", selection: $model.draft.source) {
+                Text("Aube").tag(TimeSource.manual)
+                Text("Horloge").tag(TimeSource.sleep)
             }
+            .pickerStyle(.segmented)
             switch model.draft.source {
             case .manual:
                 DatePicker("Pleine lumière à", selection: manualDate, displayedComponents: .hourAndMinute)
             case .sleep:
-                LabeledContent("Dernière alarme reçue", value: model.draft.lastAlarmText)
-                if model.draft.sleepTime == nil { guideLink("Configurer la liaison avec Horloge") }
+                ValueRow("Alarme reçue", model.draft.lastAlarmText)
+                if model.draft.sleepTime == nil { guideLink("Configurer la liaison") }
                 FetchSleepTimeButton(model: model)
                 Stepper(value: $model.draft.leadMinutes, in: WakeSettings.leadRange, step: 5) {
-                    if textSize.isAccessibilitySize {
-                        Text("Avance : \(model.draft.leadMinutes) min")
-                    } else {
-                        LabeledContent("Avance sur l’alarme", value: "\(model.draft.leadMinutes) min")
-                    }
+                    Text("Avance : \(model.draft.leadMinutes) min").monospacedDigit()
                 }
                 .accessibilityValue("\(model.draft.leadMinutes) minutes")
                 if model.draft.sleepTime != nil { guideLink("Revoir la configuration") }
             }
-        } header: {
-            Text("Heure")
-        } footer: {
-            if model.draft.source == .sleep {
-                Text(model.draft.sleepTime == nil
-                    ? "Commence par la configuration : elle ne se fait qu’une fois."
-                    : "La dernière heure reçue sert pour tous les jours choisis. Si l’alarme des prochaines 24 h est désactivée, les lampes restent éteintes ce jour-là.")
-            }
         }
     }
 
-    private var sourcePicker: some View {
-        Picker("Heure réglée dans", selection: $model.draft.source) {
-            Text("Aube").tag(TimeSource.manual)
-            Text("Horloge").tag(TimeSource.sleep)
+    private var timeNote: String? {
+        guard model.draft.source == .sleep else { return nil }
+        return model.draft.sleepTime == nil
+            ? "Commence par la configuration : elle ne se fait qu’une fois."
+            : "La dernière heure reçue sert pour tous les jours choisis. Si l’alarme des prochaines 24 h est désactivée, les lampes restent éteintes ce jour-là."
+    }
+
+    /// Les jours flottent directement sur le ciel, sans carte.
+    private var daySection: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Jours").font(.headline).padding(.horizontal, 20).accessibilityAddTraits(.isHeader)
+            DayPicker(selection: $model.draft.weekdays)
+        }
+    }
+
+    private var stopSection: some View {
+        VStack(spacing: 8) {
+            Button("Arrêter ce réveil", role: .destructive) { confirmsStop = true }
+                .foregroundStyle(Theme.accent)
+                .frame(minHeight: 44)
+                .disabled(model.isBusy)
+            Note("Retire de Maison les scènes et automatisations créées par Aube.").multilineTextAlignment(.center)
         }
     }
 
     private func guideLink(_ title: String) -> some View {
-        NavigationLink(title) { SleepGuideView(model: model) }
+        NavigationLink { SleepGuideView(model: model) } label: {
+            HStack {
+                Text(title).multilineTextAlignment(.leading)
+                Spacer()
+                Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).accessibilityHidden(true)
+            }
+            .frame(minHeight: 28)
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
     }
 
     private var lampSection: some View {
-        Section {
+        GlassCard(title: "Lampes", note: "La montée démarre si les lampes choisies sont toutes éteintes. En éteindre une l’arrête.") {
             if model.home.homes.count > 1 {
-                Picker("Domicile", selection: homeSelection) {
-                    ForEach(model.home.homes) { Text($0.name).tag(Optional($0.id)) }
+                ValueRow(title: "Domicile") {
+                    Picker("Domicile", selection: homeSelection) {
+                        ForEach(model.home.homes) { Text($0.name).tag(Optional($0.id)) }
+                    }
                 }
             }
             if model.homeLamps.isEmpty {
-                Text("Aucune lampe à luminosité réglable dans ce domicile.").foregroundStyle(.secondary)
+                Text("Aucune lampe à luminosité réglable dans ce domicile.")
             }
             ForEach(model.homeLamps) { lamp in
                 Toggle(isOn: selection(of: lamp.id)) {
                     VStack(alignment: .leading) {
                         Text(lamp.name)
-                        Text(lamp.room).font(.footnote).foregroundStyle(.secondary)
+                        Text(lamp.room).font(.footnote).foregroundStyle(Theme.ink.opacity(0.75))
                         if !lamp.isReachable {
                             HStack(spacing: 4) {
                                 Image(systemName: "exclamationmark.triangle.fill").accessibilityHidden(true)
@@ -153,16 +159,13 @@ struct WakeView: View {
                         }
                     }
                 }
+                .tint(Theme.coral)
             }
-        } header: {
-            Text("Lampes")
-        } footer: {
-            Text("La montée démarre si les lampes choisies sont toutes éteintes. En éteindre une l’arrête.")
         }
     }
 
     private var rampSection: some View {
-        Section("Montée") {
+        GlassCard(title: "Montée") {
             slider("Durée", \.durationMinutes, in: WakeSettings.durationRange, unit: "min", spokenUnit: "minutes")
             slider("Luminosité finale", \.finalBrightness, in: WakeSettings.brightnessRange, unit: "%", spokenUnit: "pour cent")
         }
@@ -172,18 +175,27 @@ struct WakeView: View {
         let value = model.draft[keyPath: path]
         return VStack(alignment: .leading) {
             // Le curseur annonce déjà le titre et la valeur.
-            LabeledContent(title, value: "\(value) \(unit)").accessibilityHidden(true)
+            ValueRow(title, "\(value) \(unit)").accessibilityHidden(true)
             Slider(value: number(path), in: Double(range.lowerBound)...Double(range.upperBound), step: 5) { Text(title) }
+                .tint(Theme.coral)
                 .accessibilityValue("\(value) \(spokenUnit)")
         }
     }
 
     private var testSection: some View {
-        Section {
-            Button("Essayer en une minute", systemImage: "play.fill") { model.startTest() }
-                .disabled(model.draft.lampIDs.isEmpty)
-        } footer: {
-            Text("L’iPhone joue toute la montée, puis remet les lampes comme avant. Garde Aube ouverte.")
+        VStack(spacing: 10) {
+            Button { model.startTest() } label: {
+                Label("Essayer en une minute", systemImage: "play.fill")
+                    .fontWeight(.medium)
+                    .padding(.horizontal, 24)
+                    .padding(.vertical, 8)
+                    .frame(minHeight: 48)
+                    .glass(.capsule, interactive: true)
+                    .contentShape([.interaction, .accessibility], .capsule)
+            }
+            .buttonStyle(.plain)
+            .disabled(model.draft.lampIDs.isEmpty)
+            Note("L’iPhone joue toute la montée, puis remet les lampes comme avant. Garde Aube ouverte.").multilineTextAlignment(.center)
         }
     }
 
@@ -229,6 +241,8 @@ struct FetchSleepTimeButton: View {
                 if !opened { model.message = "Raccourcis n’a pas pu s’ouvrir." }
             }
         }
+        .foregroundStyle(Theme.accent)
+        .frame(minHeight: 28)
     }
 }
 
@@ -248,9 +262,10 @@ struct DayPicker: View {
                     Text(calendar.veryShortStandaloneWeekdaySymbols[day - 1])
                         .font(.subheadline.weight(.semibold))
                         .dynamicTypeSize(...DynamicTypeSize.accessibility2)
-                        .frame(maxWidth: .infinity, minHeight: 44)
-                        .foregroundStyle(isOn ? AnyShapeStyle(Color(.systemBackground)) : AnyShapeStyle(.primary))
-                        .background(isOn ? AnyShapeStyle(Theme.accent) : AnyShapeStyle(.fill.tertiary), in: .rect(cornerRadius: 10))
+                        .frame(maxWidth: .infinity, minHeight: 46)
+                        .foregroundStyle(isOn ? Theme.inkOnLight : Theme.ink)
+                        .glass(.circle, tint: isOn ? Theme.peach : nil, interactive: true)
+                        .contentShape([.interaction, .accessibility], .rect)
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(calendar.standaloneWeekdaySymbols[day - 1])
@@ -260,45 +275,56 @@ struct DayPicker: View {
     }
 }
 
-/// Le bouton principal, avec la raison quand il est indisponible.
+/// La capsule flottante : action principale, avancement, ou confirmation.
 struct ProgramBar: View {
     let model: AppModel
 
     var body: some View {
-        VStack(spacing: 8) {
+        Group {
             switch model.activity {
             case .programming(let value):
                 ProgressView(value: value) { Text("Enregistrement dans Maison…").font(.footnote) }
+                    .tint(Theme.coral)
+                    .pill()
             case .stopping:
-                ProgressView("Nettoyage de Maison…")
+                HStack(spacing: 10) {
+                    ProgressView()
+                    Text("Nettoyage de Maison…")
+                }
+                .pill()
             case .testing(let level):
                 HStack {
                     Text("Essai en cours : \(level) %").monospacedDigit()
                     Spacer()
-                    Button("Arrêter l’essai") { model.cancelTest() }.buttonStyle(.bordered)
-                }
-            case nil:
-                if let blocker = model.blocker {
-                    Label(blocker, systemImage: "info.circle.fill").font(.footnote)
-                }
-                if isUpToDate && model.programmer.activeIsHealthy {
-                    Label("Réveil programmé", systemImage: "checkmark.circle.fill")
+                    Button("Arrêter") { model.cancelTest() }
                         .fontWeight(.semibold)
-                        .frame(maxWidth: .infinity, minHeight: 48)
+                        .foregroundStyle(Theme.accent)
+                        .frame(minHeight: 44)
+                        .accessibilityLabel("Arrêter l’essai")
+                }
+                .pill()
+            case nil:
+                if isUpToDate && model.programmer.activeIsHealthy {
+                    Label("Réveil programmé", systemImage: "checkmark").fontWeight(.medium).pill()
                 } else {
                     Button { Task { await model.program() } } label: {
-                        Text(title)
-                            .fontWeight(.semibold)
+                        VStack(spacing: 2) {
+                            Text(title).fontWeight(.semibold)
+                            if let blocker = model.blocker { Text(blocker).font(.footnote) }
+                        }
+                        .foregroundStyle(model.blocker == nil ? Theme.inkOnLight : Theme.ink)
+                        .pill(tint: model.blocker == nil ? Theme.peach : nil, interactive: model.blocker == nil)
                     }
-                    .buttonStyle(ProgramButtonStyle())
+                    .buttonStyle(SoftButtonStyle())
                     .disabled(model.blocker != nil)
                 }
             }
         }
         // Reste lisible sans cacher la moitié de l'écran.
         .dynamicTypeSize(...DynamicTypeSize.accessibility1)
-        .padding()
-        .background(.bar)
+        .foregroundStyle(Theme.ink)
+        .padding(.horizontal, 24)
+        .padding(.vertical, 8)
         .sensoryFeedback(.success, trigger: isUpToDate) { !$0 && $1 }
         .onChange(of: isUpToDate) { if isUpToDate { AccessibilityNotification.Announcement("Réveil programmé").post() } }
     }
@@ -312,15 +338,17 @@ struct ProgramBar: View {
     }
 }
 
-/// Bouton principal, lisible aussi lorsqu'il est indisponible.
-private struct ProgramButtonStyle: ButtonStyle {
-    @Environment(\.isEnabled) private var isEnabled
+private extension View {
+    func pill(tint: Color? = nil, interactive: Bool = false) -> some View {
+        padding(.horizontal, 24)
+            .padding(.vertical, 6)
+            .frame(maxWidth: .infinity, minHeight: 56)
+            .contentShape(.capsule)
+            .glass(.capsule, tint: tint, interactive: interactive)
+    }
 
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .foregroundStyle(isEnabled ? AnyShapeStyle(Color(.systemBackground)) : AnyShapeStyle(.primary.opacity(0.65)))
-            .frame(maxWidth: .infinity, minHeight: 48)
-            .background(isEnabled ? Theme.accent : Color(.systemGray5), in: .rect(cornerRadius: 12))
-            .opacity(configuration.isPressed ? 0.7 : 1)
+    /// Dès iOS 26, le contenu s'estompe en passant sous la barre.
+    @ViewBuilder func floatingBar(@ViewBuilder _ bar: () -> some View) -> some View {
+        if #available(iOS 26.0, *) { safeAreaBar(edge: .bottom, content: bar) } else { safeAreaInset(edge: .bottom, content: bar) }
     }
 }
