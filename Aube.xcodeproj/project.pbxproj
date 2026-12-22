@@ -1,0 +1,466 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		1BBDC47C2BE80A775A88D68D /* Registry.swift in Sources */ = {isa = PBXBuildFile; fileRef = 350202EFB03A6E9225FD4296 /* Registry.swift */; };
+		4DBE4FA0E3DB5C87CA9D8F56 /* WakeProgrammerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 87AB1B216AE2E25063CA87E3 /* WakeProgrammerTests.swift */; };
+		6B7B6F576B5B3BFFF2EEE263 /* AubeApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2CB93FC3155157FDFE9B38D3 /* AubeApp.swift */; };
+		7D05D592D03A1D215DF9B3B4 /* WakeProgrammer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1DDEEC834FF225E4BC3AA0B8 /* WakeProgrammer.swift */; };
+		7DF8F754B8C064E6E93E0CCC /* RampPlanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = 687252C17082EFEC11E7F8CD /* RampPlanner.swift */; };
+		8F953B54F7B5F724C848DF52 /* HomeStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = B81FED472C28B61CED113D25 /* HomeStore.swift */; };
+		9F0534B0DAB050A060C283CE /* WakeSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8D0AE799340F2B1D4BC96897 /* WakeSettings.swift */; };
+		A350DA2063F8B198EAFFEB96 /* RampPlannerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A5C3BC192F26A23C9A88B481 /* RampPlannerTests.swift */; };
+		F4C3C2706764E01D151E6947 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 4E196C399D9119BFDA939DB9 /* Assets.xcassets */; };
+		F9BD763F2B6D9ADC18F6EFAD /* SimulatedHomeStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5D2D717E8191374E75A2D2B8 /* SimulatedHomeStore.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		9C2BE1208F2A69A6B8FE9657 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 2D5C51D740E079B8CBB5EAD2 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 9F7E676F12CE382E1018717E;
+			remoteInfo = Aube;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		1DDEEC834FF225E4BC3AA0B8 /* WakeProgrammer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WakeProgrammer.swift; sourceTree = "<group>"; };
+		2CB93FC3155157FDFE9B38D3 /* AubeApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AubeApp.swift; sourceTree = "<group>"; };
+		332FA831FCCAE7E4B6BEB881 /* Aube.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Aube.entitlements; sourceTree = "<group>"; };
+		350202EFB03A6E9225FD4296 /* Registry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Registry.swift; sourceTree = "<group>"; };
+		4E196C399D9119BFDA939DB9 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		5D2D717E8191374E75A2D2B8 /* SimulatedHomeStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SimulatedHomeStore.swift; sourceTree = "<group>"; };
+		687252C17082EFEC11E7F8CD /* RampPlanner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RampPlanner.swift; sourceTree = "<group>"; };
+		7523E7E644EDF557B9BFE88E /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		87AB1B216AE2E25063CA87E3 /* WakeProgrammerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WakeProgrammerTests.swift; sourceTree = "<group>"; };
+		8D0AE799340F2B1D4BC96897 /* WakeSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WakeSettings.swift; sourceTree = "<group>"; };
+		A5C3BC192F26A23C9A88B481 /* RampPlannerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RampPlannerTests.swift; sourceTree = "<group>"; };
+		B81FED472C28B61CED113D25 /* HomeStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeStore.swift; sourceTree = "<group>"; };
+		C3F69D7C3E70A9D10137219F /* Aube.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Aube.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		F3CD134F589C25F67EEFAC0F /* AubeTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = AubeTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXGroup section */
+		5C11BFCB6B117615423E7114 /* AubeTests */ = {
+			isa = PBXGroup;
+			children = (
+				A5C3BC192F26A23C9A88B481 /* RampPlannerTests.swift */,
+				87AB1B216AE2E25063CA87E3 /* WakeProgrammerTests.swift */,
+			);
+			path = AubeTests;
+			sourceTree = "<group>";
+		};
+		9A3C601B5794EB88E703C973 /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				4E196C399D9119BFDA939DB9 /* Assets.xcassets */,
+				332FA831FCCAE7E4B6BEB881 /* Aube.entitlements */,
+				7523E7E644EDF557B9BFE88E /* Info.plist */,
+			);
+			path = Resources;
+			sourceTree = "<group>";
+		};
+		A529866CDD06A496B336D8AC /* Core */ = {
+			isa = PBXGroup;
+			children = (
+				B81FED472C28B61CED113D25 /* HomeStore.swift */,
+				687252C17082EFEC11E7F8CD /* RampPlanner.swift */,
+				350202EFB03A6E9225FD4296 /* Registry.swift */,
+				5D2D717E8191374E75A2D2B8 /* SimulatedHomeStore.swift */,
+				1DDEEC834FF225E4BC3AA0B8 /* WakeProgrammer.swift */,
+				8D0AE799340F2B1D4BC96897 /* WakeSettings.swift */,
+			);
+			path = Core;
+			sourceTree = "<group>";
+		};
+		AF96E966D865935D574B01AD /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				C3F69D7C3E70A9D10137219F /* Aube.app */,
+				F3CD134F589C25F67EEFAC0F /* AubeTests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		CBEE0A58F1EA5ECD7AFE43D3 /* Aube */ = {
+			isa = PBXGroup;
+			children = (
+				2CB93FC3155157FDFE9B38D3 /* AubeApp.swift */,
+				A529866CDD06A496B336D8AC /* Core */,
+				9A3C601B5794EB88E703C973 /* Resources */,
+			);
+			path = Aube;
+			sourceTree = "<group>";
+		};
+		D62A1058CD9B411300341080 = {
+			isa = PBXGroup;
+			children = (
+				CBEE0A58F1EA5ECD7AFE43D3 /* Aube */,
+				5C11BFCB6B117615423E7114 /* AubeTests */,
+				AF96E966D865935D574B01AD /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		9F7E676F12CE382E1018717E /* Aube */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = D82495F7D4FE34F7E029EB86 /* Build configuration list for PBXNativeTarget "Aube" */;
+			buildPhases = (
+				A4CCDE5B9B6278132C22D40D /* Sources */,
+				25EB4242E738453BAF0C095D /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = Aube;
+			packageProductDependencies = (
+			);
+			productName = Aube;
+			productReference = C3F69D7C3E70A9D10137219F /* Aube.app */;
+			productType = "com.apple.product-type.application";
+		};
+		F770AD0E5FCC9C7145C82128 /* AubeTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = B0E8C7747A310ABC0C49EF10 /* Build configuration list for PBXNativeTarget "AubeTests" */;
+			buildPhases = (
+				704AAD1B6C4DD6D1BC4EC621 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				A7D150E4BF9AAC219F3170DF /* PBXTargetDependency */,
+			);
+			name = AubeTests;
+			packageProductDependencies = (
+			);
+			productName = AubeTests;
+			productReference = F3CD134F589C25F67EEFAC0F /* AubeTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		2D5C51D740E079B8CBB5EAD2 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+					9F7E676F12CE382E1018717E = {
+						DevelopmentTeam = "";
+						ProvisioningStyle = Automatic;
+					};
+					F770AD0E5FCC9C7145C82128 = {
+						DevelopmentTeam = "";
+						ProvisioningStyle = Automatic;
+					};
+				};
+			};
+			buildConfigurationList = EB1F29E410BAEC74FEC10CA5 /* Build configuration list for PBXProject "Aube" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = D62A1058CD9B411300341080;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = AF96E966D865935D574B01AD /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				9F7E676F12CE382E1018717E /* Aube */,
+				F770AD0E5FCC9C7145C82128 /* AubeTests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		25EB4242E738453BAF0C095D /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				F4C3C2706764E01D151E6947 /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		704AAD1B6C4DD6D1BC4EC621 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A350DA2063F8B198EAFFEB96 /* RampPlannerTests.swift in Sources */,
+				4DBE4FA0E3DB5C87CA9D8F56 /* WakeProgrammerTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A4CCDE5B9B6278132C22D40D /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				6B7B6F576B5B3BFFF2EEE263 /* AubeApp.swift in Sources */,
+				8F953B54F7B5F724C848DF52 /* HomeStore.swift in Sources */,
+				7DF8F754B8C064E6E93E0CCC /* RampPlanner.swift in Sources */,
+				1BBDC47C2BE80A775A88D68D /* Registry.swift in Sources */,
+				F9BD763F2B6D9ADC18F6EFAD /* SimulatedHomeStore.swift in Sources */,
+				7D05D592D03A1D215DF9B3B4 /* WakeProgrammer.swift in Sources */,
+				9F0534B0DAB050A060C283CE /* WakeSettings.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		A7D150E4BF9AAC219F3170DF /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 9F7E676F12CE382E1018717E /* Aube */;
+			targetProxy = 9C2BE1208F2A69A6B8FE9657 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		07080FB14AF465DCDC4B3CE3 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "com.example.AubeTests";
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Aube.app/Aube";
+			};
+			name = Release;
+		};
+		7D0101C9B22BF16D64F51183 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				DEVELOPMENT_LANGUAGE = fr;
+				DEVELOPMENT_TEAM = "";
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				MARKETING_VERSION = 1.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 6.0;
+			};
+			name = Debug;
+		};
+		B35E362687C4C61C824D7B2F /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = Aube/Resources/Aube.entitlements;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				INFOPLIST_FILE = Aube/Resources/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "com.example.aube";
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+		DD92F6506A1EDEF2C4E4CA80 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = Aube/Resources/Aube.entitlements;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				INFOPLIST_FILE = Aube/Resources/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "com.example.aube";
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		DE4F826A422947956194245A /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "com.example.AubeTests";
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Aube.app/Aube";
+			};
+			name = Debug;
+		};
+		FE8AEE789B3356C8D885D338 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				DEVELOPMENT_LANGUAGE = fr;
+				DEVELOPMENT_TEAM = "";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				MARKETING_VERSION = 1.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 6.0;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		B0E8C7747A310ABC0C49EF10 /* Build configuration list for PBXNativeTarget "AubeTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				DE4F826A422947956194245A /* Debug */,
+				07080FB14AF465DCDC4B3CE3 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		D82495F7D4FE34F7E029EB86 /* Build configuration list for PBXNativeTarget "Aube" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				DD92F6506A1EDEF2C4E4CA80 /* Debug */,
+				B35E362687C4C61C824D7B2F /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		EB1F29E410BAEC74FEC10CA5 /* Build configuration list for PBXProject "Aube" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				7D0101C9B22BF16D64F51183 /* Debug */,
+				FE8AEE789B3356C8D885D338 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 2D5C51D740E079B8CBB5EAD2 /* Project object */;
+}
