@@ -2,6 +2,7 @@ import SwiftUI
 
 struct WakeView: View {
     @Bindable var model: AppModel
+    @Environment(\.openURL) private var openURL
     @State private var confirmsStop = false
     @State private var confirmsOrphans = false
 
@@ -74,7 +75,12 @@ struct WakeView: View {
             case .manual:
                 DatePicker("Pleine lumière à", selection: manualDate, displayedComponents: .hourAndMinute)
             case .sleep:
-                LabeledContent("Dernière alarme reçue", value: model.draft.sleepTime?.text ?? "Aucune")
+                LabeledContent("Dernière alarme reçue", value: lastAlarm)
+                Button("Récupérer l’heure du réveil", systemImage: "arrow.clockwise") {
+                    openURL(AppModel.fetchSleepTimeURL) { opened in
+                        if !opened { model.message = "Raccourcis n’a pas pu s’ouvrir." }
+                    }
+                }
                 Stepper(value: $model.draft.leadMinutes, in: WakeSettings.leadRange, step: 5) {
                     LabeledContent("Avance sur l’alarme", value: "\(model.draft.leadMinutes) min")
                 }
@@ -84,7 +90,7 @@ struct WakeView: View {
             Text("Heure")
         } footer: {
             if model.draft.source == .sleep {
-                Text("La pleine lumière est atteinte \(model.draft.leadMinutes == 0 ? "à l’heure de l’alarme" : "\(model.draft.leadMinutes) min avant l’alarme"). La même heure sert pour tous les jours choisis, jusqu’à la prochaine mise à jour.")
+                Text("La pleine lumière est atteinte \(model.draft.leadMinutes == 0 ? "à l’heure de l’alarme" : "\(model.draft.leadMinutes) min avant l’alarme"). La même heure sert pour tous les jours choisis, jusqu’à la prochaine mise à jour. Si l’alarme des prochaines 24 h est désactivée, les lampes restent éteintes ce jour-là.")
             }
         }
     }
@@ -138,6 +144,11 @@ struct WakeView: View {
         } footer: {
             Text("L’iPhone joue toute la montée, puis remet les lampes comme avant. Garde Aube ouverte.")
         }
+    }
+
+    private var lastAlarm: String {
+        guard let time = model.draft.sleepTime else { return "Aucune" }
+        return model.draft.skippedAlarm == nil ? time.text : "\(time.text), désactivée"
     }
 
     // MARK: Liaisons

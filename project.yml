@@ -31,6 +31,7 @@ targets:
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         UILaunchScreen: {}
+        CFBundleURLTypes: [{CFBundleURLName: com.example.aube, CFBundleURLSchemes: [aube]}]
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         ITSAppUsesNonExemptEncryption: false
         NSHomeKitUsageDescription: Aube allume tes lampes progressivement et crée dans Maison les automatisations de ton réveil lumineux.

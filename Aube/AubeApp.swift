@@ -14,6 +14,7 @@ struct AubeApp: App {
             }
         }
         .onChange(of: phase) {
+            if phase == .active, !isTesting { Task { await AppModel.shared.restoreSkippedDay() } }
             if phase == .background, !isTesting { AppModel.shared.cancelTest() }
         }
     }

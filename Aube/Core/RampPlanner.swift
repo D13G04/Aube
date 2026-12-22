@@ -48,7 +48,7 @@ enum RampPlanner {
                 let dayShift = Int((Double(minute) / 1440).rounded(.down))
                 return ScheduledStep(
                     time: ClockTime(minutes: minute),
-                    weekdays: Set(settings.weekdays.map { shift(weekday: $0, by: dayShift) }),
+                    weekdays: Set(settings.programmedWeekdays.map { shift(weekday: $0, by: dayShift) }),
                     level: step.level,
                     isFirst: index == 0
                 )
@@ -76,6 +76,7 @@ enum RampPlanner {
                   let full = calendar.date(byAdding: .minute, value: -settings.effectiveLead, to: alarm),
                   let start = calendar.date(byAdding: .minute, value: -settings.durationMinutes, to: full)
             else { continue }
+            if settings.source == .sleep, let skipped = settings.skippedAlarm, calendar.isDate(skipped, inSameDayAs: day) { continue }
             if start > now { return Occurrence(start: start, fullLight: full, alarm: alarm) }
         }
         return nil

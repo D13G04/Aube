@@ -2,13 +2,14 @@ import SwiftUI
 import UIKit
 
 enum AppError: LocalizedError {
-    case busy, homeUnavailable, noHub, notInForeground
+    case busy, homeUnavailable, noHub, notInForeground, onlyDaySkipped
 
     var errorDescription: String? {
         switch self {
         case .busy: "Aube termine déjà une opération."
         case .homeUnavailable: "Aube n’a pas accès à Maison."
         case .noHub: "Aucun concentrateur (HomePod ou Apple TV) dans ce domicile : le réveil ne pourrait pas se déclencher."
+        case .onlyDaySkipped: "Le réveil n’a qu’un seul jour : arrête-le dans Aube pour couper la lumière."
         case .notInForeground: "Aube doit être ouverte à l’écran pour modifier le réveil."
         }
     }
@@ -119,6 +120,11 @@ final class AppModel {
         }
         forgetMissingLamps()
         guard !programmer.registry.all.isEmpty else { didPrepare = true; return }
+        await recoverInterrupted()
+        await restoreSkippedDay()
+    }
+
+    private func recoverInterrupted() async {
         activity = .programming(0)
         defer { activity = nil }
         do {
@@ -129,7 +135,17 @@ final class AppModel {
         }
     }
 
+    /// Remet en service le jour ignoré, une fois son alarme passée.
+    func restoreSkippedDay() async {
+        draft = draft.clearingExpiredSkip(now: .now)
+        guard didPrepare, !isBusy, home.access == .ready, let active else { return }
+        let restored = active.settings.clearingExpiredSkip(now: .now)
+        guard restored != active.settings else { return }
+        do { try await program(restored) } catch { message = error.localizedDescription }
+    }
+
     func program() async {
+        draft = draft.clearingExpiredSkip(now: .now)
         forgetMissingLamps()
         guard blocker == nil else { message = blocker; return }
         do { try await program(draft) } catch { message = error.localizedDescription }
@@ -188,19 +204,32 @@ final class AppModel {
 
     // MARK: Routine Sommeil
 
-    /// Heure transmise par Raccourcis. Renvoie la phrase à afficher.
-    func receiveSleepTime(_ time: ClockTime) async throws -> String {
-        draft.sleepTime = time
-        guard let active, active.settings.source == .sleep else {
-            return "Heure \(time.text) reçue. Le réveil Aube n’utilise pas la routine Sommeil pour l’instant."
-        }
+    static let shortcutName = "Aube Sommeil"
+
+    /// Lance le raccourci de l'utilisateur, puis revient dans Aube.
+    static var fetchSleepTimeURL: URL {
+        var parts = URLComponents(string: "shortcuts://x-callback-url/run-shortcut")!
+        parts.queryItems = [URLQueryItem(name: "name", value: shortcutName)]
+            + ["x-success", "x-cancel", "x-error"].map { URLQueryItem(name: $0, value: "aube://retour") }
+        return parts.url!
+    }
+
+    /// Enregistre l'alarme reçue. Renvoie les réglages à programmer, ou `nil` si Maison est déjà à jour.
+    func recordSleepAlarm(_ time: ClockTime, isOn: Bool) throws -> WakeSettings? {
+        draft = draft.receiving(time, isOn: isOn, now: .now)
+        guard let active, active.settings.source == .sleep else { return nil }
         // On part du réveil en service, pas des réglages en cours d'édition.
-        var settings = active.settings
-        settings.sleepTime = time
-        if settings.programsSameWake(as: active.settings) { return "Le réveil est déjà réglé pour \(time.text)." }
+        let settings = active.settings.receiving(time, isOn: isOn, now: .now)
+        if settings.programmedWeekdays.isEmpty { throw AppError.onlyDaySkipped }
+        return settings.programsSameWake(as: active.settings) ? nil : settings
+    }
+
+    /// À appeler une fois l'app au premier plan.
+    func applySleepAlarm(_ settings: WakeSettings) async throws {
         try await waitUntilUsable()
+        // L'ouverture de l'app a pu rétablir entre-temps le jour ignoré.
+        if let active, settings.programsSameWake(as: active.settings) { return }
         try await program(settings)
-        return "Réveil lumineux réglé pour \(time.text)."
     }
 
     /// HomeKit refuse les écritures tant que l'app n'est pas au premier plan.

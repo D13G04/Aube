@@ -47,7 +47,7 @@ final class WakeProgrammer {
 
     func program(_ settings: WakeSettings, progress: (Double) -> Void = { _ in }) async throws {
         guard let steps = RampPlanner.schedule(for: settings) else { throw ProgrammingError.noTime }
-        guard !settings.weekdays.isEmpty else { throw ProgrammingError.noDays }
+        guard !settings.programmedWeekdays.isEmpty else { throw ProgrammingError.noDays }
         guard !settings.lampIDs.isEmpty else { throw ProgrammingError.noLamps }
         guard let home = settings.homeID, store.inventory(home: home) != nil else { throw ProgrammingError.homeNotFound }
 
