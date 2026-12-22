@@ -3,25 +3,31 @@ import SwiftUI
 struct WakeView: View {
     @Bindable var model: AppModel
     @State private var confirmsOrphans = false
-    @State private var scroll = ScrollPosition(edge: .top)
+
+    private static let top = "haut"
+    private var isTesting: Bool { if case .testing = model.activity { true } else { false } }
 
     var body: some View {
         ScrollView {
-            VStack(spacing: 28) {
-                RampHeader(model: model)
-                warnings
-                Group {
-                    timeSection
-                    daySection
-                    lampSection
-                    rampSection
+            ScrollViewReader { proxy in
+                VStack(spacing: 28) {
+                    RampHeader(model: model).id(Self.top)
+                    warnings
+                    Group {
+                        timeSection
+                        daySection
+                        lampSection
+                        rampSection
+                    }
+                    .disabled(model.isBusy)
                 }
-                .disabled(model.isBusy)
+                .padding(.horizontal, 16)
+                .padding(.bottom, 24)
+                // Le soleil gravit la montée tout en haut de l'écran.
+                .onChange(of: isTesting) { if isTesting { withAnimation { proxy.scrollTo(Self.top, anchor: .top) } } }
             }
-            .padding(.horizontal, 16)
-            .padding(.bottom, 24)
         }
-        .scrollPosition($scroll)
+        .softBottomEdge()
         .foregroundStyle(Theme.ink)
         .background { Sky() }
         .navigationTitle("Aube")
@@ -150,11 +156,7 @@ struct WakeView: View {
         GlassCard(title: "Montée", note: "La lumière est au maximum à l’heure du réveil.") {
             slider("La lumière commence", \.durationMinutes, in: WakeSettings.durationRange, unit: "min avant", spokenUnit: "minutes avant le réveil")
             slider("Luminosité finale", \.finalBrightness, in: WakeSettings.brightnessRange, unit: "%", spokenUnit: "pour cent")
-            Button("Essayer en une minute", systemImage: "play.fill") {
-                model.startTest()
-                // Le soleil gravit la montée tout en haut de l'écran.
-                withAnimation { scroll.scrollTo(edge: .top) }
-            }
+            Button("Essayer en une minute", systemImage: "play.fill") { model.startTest() }
             .foregroundStyle(Theme.accent)
             .frame(minHeight: 28)
             .disabled(model.draft.lampIDs.isEmpty)
@@ -348,6 +350,12 @@ private extension View {
             .frame(maxWidth: .infinity, minHeight: 56)
             .contentShape(.capsule)
             .glass(.capsule, tint: tint, interactive: interactive)
+    }
+
+    /// Flou en dégradé sous la barre. Demandé explicitement : avec le style automatique
+    /// d'iOS 27, il disparaissait par moments, par exemple pendant l'essai.
+    @ViewBuilder func softBottomEdge() -> some View {
+        if #available(iOS 26.0, *) { scrollEdgeEffectStyle(.soft, for: .bottom) } else { self }
     }
 
     /// Dès iOS 26, le contenu s'estompe en passant sous la barre.
