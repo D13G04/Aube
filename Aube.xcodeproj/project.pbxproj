@@ -7,7 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		12F9BE70447FCAA4CE6321AE /* RampHeader.swift in Sources */ = {isa = PBXBuildFile; fileRef = 208C2E22C3E524FD8B9EF7DA /* RampHeader.swift */; };
+		06BA8F216152012040CA56DF /* SunriseHeader.swift in Sources */ = {isa = PBXBuildFile; fileRef = 284C56EFECD2334AB783CBFE /* SunriseHeader.swift */; };
 		1BBDC47C2BE80A775A88D68D /* Registry.swift in Sources */ = {isa = PBXBuildFile; fileRef = 350202EFB03A6E9225FD4296 /* Registry.swift */; };
 		24FE36976FB3B3C21F5BD99B /* AppModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = EB84FC7D054E28BBBACF0A84 /* AppModel.swift */; };
 		2AA54A0AF672B0B7D349E173 /* WakeOutlookTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6043B3CCD77EC78059C441C3 /* WakeOutlookTests.swift */; };
@@ -18,6 +18,7 @@
 		499F5B5FD75EE2E219A71D41 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = A714F10A6F255573060B2B3F /* Theme.swift */; };
 		4DBE4FA0E3DB5C87CA9D8F56 /* WakeProgrammerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 87AB1B216AE2E25063CA87E3 /* WakeProgrammerTests.swift */; };
 		58689EB1690284B3C895A326 /* SyncSleepTimeIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 65C94A7770BC64B9EA77A3B6 /* SyncSleepTimeIntent.swift */; };
+		639C57233BD260D7B91D0C60 /* WakeSummary.swift in Sources */ = {isa = PBXBuildFile; fileRef = E934775CB7981ECD3DEF6A14 /* WakeSummary.swift */; };
 		6B7B6F576B5B3BFFF2EEE263 /* AubeApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2CB93FC3155157FDFE9B38D3 /* AubeApp.swift */; };
 		7D05D592D03A1D215DF9B3B4 /* WakeProgrammer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1DDEEC834FF225E4BC3AA0B8 /* WakeProgrammer.swift */; };
 		7DF8F754B8C064E6E93E0CCC /* RampPlanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = 687252C17082EFEC11E7F8CD /* RampPlanner.swift */; };
@@ -47,8 +48,8 @@
 /* Begin PBXFileReference section */
 		18FBE20670AFC472985B932C /* LampController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LampController.swift; sourceTree = "<group>"; };
 		1DDEEC834FF225E4BC3AA0B8 /* WakeProgrammer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WakeProgrammer.swift; sourceTree = "<group>"; };
-		208C2E22C3E524FD8B9EF7DA /* RampHeader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RampHeader.swift; sourceTree = "<group>"; };
 		20BED45489BAC056AA69E011 /* SkippedAlarmTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkippedAlarmTests.swift; sourceTree = "<group>"; };
+		284C56EFECD2334AB783CBFE /* SunriseHeader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SunriseHeader.swift; sourceTree = "<group>"; };
 		2CB93FC3155157FDFE9B38D3 /* AubeApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AubeApp.swift; sourceTree = "<group>"; };
 		332FA831FCCAE7E4B6BEB881 /* Aube.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Aube.entitlements; sourceTree = "<group>"; };
 		350202EFB03A6E9225FD4296 /* Registry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Registry.swift; sourceTree = "<group>"; };
@@ -70,6 +71,7 @@
 		B81FED472C28B61CED113D25 /* HomeStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeStore.swift; sourceTree = "<group>"; };
 		C3F69D7C3E70A9D10137219F /* Aube.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Aube.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		C4E7248CFAC4C2AFF66BB613 /* WakeOutlook.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WakeOutlook.swift; sourceTree = "<group>"; };
+		E934775CB7981ECD3DEF6A14 /* WakeSummary.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WakeSummary.swift; sourceTree = "<group>"; };
 		EA703F43356A8190F94A16BE /* WakeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WakeView.swift; sourceTree = "<group>"; };
 		EB84FC7D054E28BBBACF0A84 /* AppModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModel.swift; sourceTree = "<group>"; };
 		F3CD134F589C25F67EEFAC0F /* AubeTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = AubeTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -89,10 +91,11 @@
 		4F2DF85BDC9F0E93B99A1D8B /* UI */ = {
 			isa = PBXGroup;
 			children = (
-				208C2E22C3E524FD8B9EF7DA /* RampHeader.swift */,
 				7A185C2A096968830F4B8463 /* RootView.swift */,
 				F6FC54C50AEA7BCD4E7259FD /* SleepGuideView.swift */,
+				284C56EFECD2334AB783CBFE /* SunriseHeader.swift */,
 				A714F10A6F255573060B2B3F /* Theme.swift */,
+				E934775CB7981ECD3DEF6A14 /* WakeSummary.swift */,
 				EA703F43356A8190F94A16BE /* WakeView.swift */,
 			);
 			path = UI;
@@ -281,17 +284,18 @@
 				3D4FB18D7E19EAE7B26A5F3A /* HomeKitService.swift in Sources */,
 				8F953B54F7B5F724C848DF52 /* HomeStore.swift in Sources */,
 				3E25C2D59666256C76BEC5B5 /* LampController.swift in Sources */,
-				12F9BE70447FCAA4CE6321AE /* RampHeader.swift in Sources */,
 				7DF8F754B8C064E6E93E0CCC /* RampPlanner.swift in Sources */,
 				1BBDC47C2BE80A775A88D68D /* Registry.swift in Sources */,
 				99A42A15FEF81D0344AECF34 /* RootView.swift in Sources */,
 				F9BD763F2B6D9ADC18F6EFAD /* SimulatedHomeStore.swift in Sources */,
 				F477C00D1F4A621CA3018E2F /* SleepGuideView.swift in Sources */,
+				06BA8F216152012040CA56DF /* SunriseHeader.swift in Sources */,
 				58689EB1690284B3C895A326 /* SyncSleepTimeIntent.swift in Sources */,
 				499F5B5FD75EE2E219A71D41 /* Theme.swift in Sources */,
 				3D8A66A6B380499B3DBAA7DB /* WakeOutlook.swift in Sources */,
 				7D05D592D03A1D215DF9B3B4 /* WakeProgrammer.swift in Sources */,
 				9F0534B0DAB050A060C283CE /* WakeSettings.swift in Sources */,
+				639C57233BD260D7B91D0C60 /* WakeSummary.swift in Sources */,
 				3E19788E8C0C31667D61B312 /* WakeView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

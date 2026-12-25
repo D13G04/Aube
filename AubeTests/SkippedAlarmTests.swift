@@ -80,6 +80,7 @@ struct SkippedAlarmTests {
         """.utf8)
         let active = try #require(JSONDecoder().decode(Registry.self, from: data).active)
         #expect(active.settings.leadMinutes == 5)
+        #expect(active.settings.daylightLampIDs == nil && active.settings.daylightStartTime == nil && active.settings.anytimeLamps == active.settings.lampIDs)
         // La conversion garde l'heure de départ et propose une mise à jour, car Maison a encore l'avance.
         let merged = active.settings.mergingLead()
         #expect(merged.leadMinutes == 0 && merged.durationMinutes == 35)

@@ -7,12 +7,43 @@ enum StepCondition: Equatable {
     case allOnAtMost(Int)
 }
 
+/// Heures permises pour les lampes de jour. « Il fait jour » : du lever au coucher du soleil.
+enum Daylight: Equatable {
+    /// Minutes ajoutées au lever du soleil, négatives pour commencer avant. À changer avec `WakeView.lampNote`.
+    static let margin = 0
+
+    /// Du jour jusqu'au coucher : exclut aussi une montée qui commence avant minuit.
+    case untilSunset
+    /// Le jour vient d'arriver, depuis moins de ce nombre de minutes.
+    case justStarted(within: Int)
+}
+
+/// Lampes à toute heure : toutes allumées, aucune plus lumineuse que `level`.
+struct OtherLamps: Equatable {
+    var lampIDs: Set<UUID>
+    var level: Int
+}
+
 struct TriggerSpec: Equatable {
-    var name: String
+    var name = ""
     var time: ClockTime
     var weekdays: Set<Int>
     var lampIDs: Set<UUID>
     var condition: StepCondition
+    /// Lampes de jour seulement : la montée des autres lampes doit être en cours.
+    var others: OtherLamps?
+    /// `nil` : aucune condition de soleil.
+    var daylight: Daylight?
+}
+
+/// Une scène et les automatisations qui la lancent.
+struct PlannedScene: Equatable {
+    var lampIDs: Set<UUID>
+    var level: Int
+    var turnOn: Bool
+    var triggers: [TriggerSpec]
+
+    var actionCount: Int { lampIDs.count * (turnOn ? 2 : 1) }
 }
 
 struct HomeInventory {

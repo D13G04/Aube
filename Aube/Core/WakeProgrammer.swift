@@ -2,7 +2,7 @@ import Foundation
 import Observation
 
 enum ProgrammingError: LocalizedError, Equatable {
-    case noTime, noDays, noLamps, homeNotFound, verificationFailed
+    case noTime, noDays, noLamps, allLampsWait, homeNotFound, verificationFailed
     /// Maison ne répond plus au milieu du remplacement : les deux réveils peuvent coexister.
     case swapInterrupted(String)
     /// Maison ne répond plus pendant un changement de jours : les paliers n'ont plus tous les mêmes.
@@ -15,6 +15,7 @@ enum ProgrammingError: LocalizedError, Equatable {
         case .noTime: "Récupère d’abord l’heure de ton réveil."
         case .noDays: "Choisis au moins un jour."
         case .noLamps: "Choisis au moins une lampe."
+        case .allLampsWait: "Toutes les lampes attendent le jour, réglé après l’heure du réveil."
         case .homeNotFound: "Ce domicile est introuvable dans Maison."
         case .verificationFailed: "Maison n’a pas enregistré tous les paliers."
         case .previousWakeDamaged(let reason):
@@ -50,17 +51,20 @@ final class WakeProgrammer {
     // MARK: Programmer
 
     func program(_ settings: WakeSettings, progress: (Double) -> Void = { _ in }) async throws {
-        guard let steps = RampPlanner.schedule(for: settings) else { throw ProgrammingError.noTime }
+        guard let plan = RampPlanner.plan(for: settings) else { throw ProgrammingError.noTime }
         guard !settings.programmedWeekdays.isEmpty else { throw ProgrammingError.noDays }
         guard !settings.lampIDs.isEmpty else { throw ProgrammingError.noLamps }
+        guard !plan.isEmpty else { throw ProgrammingError.allLampsWait }
         guard let home = settings.homeID, store.inventory(home: home) != nil else { throw ProgrammingError.homeNotFound }
 
         try await recover()
-        if try await changeDaysOnly(to: settings, steps: steps, progress: progress) { return }
+        if try await changeDaysOnly(to: settings, plan: plan, progress: progress) { return }
 
         // Compte chaque opération, y compris la suppression de l'ancien réveil : sans elle, la barre resterait figée à la fin.
-        let perStep = 4 + settings.lampIDs.count
-        let total = Double(steps.count * perStep + 3 * (registry.active?.triggerIDs.count ?? 0))
+        let keptScenes = reusableScenes(for: plan, home: home)
+        let creation = plan.map { (keptScenes == nil ? 1 + $0.lampIDs.count : 0) + 3 * $0.triggers.count }.reduce(0, +)
+        let removal = registry.active.map { 2 * $0.triggerIDs.count + (keptScenes == nil ? $0.sceneIDs.count : 0) } ?? 0
+        let total = Double(creation + removal)
         var done = 0
         func advance(_ operations: Int = 1) {
             done += operations
@@ -70,12 +74,14 @@ final class WakeProgrammer {
         let code = Generation.newCode()
         registry.pending = Generation(
             code: code, homeID: home, settings: settings,
-            names: steps.indices.map { Generation.name(code: code, index: $0) }
+            // Une automatisation porte le nom de sa scène ; la seconde d'une même scène prend un nom de plus, à la suite.
+            names: (0..<max(plan.count, plan.map(\.triggers.count).reduce(0, +))).map { Generation.name(code: code, index: $0) },
+            sceneIDs: keptScenes ?? []
         )
         do {
             try save()
-            try await build(steps, home: home, advance: advance)
-            try verify(steps, home: home)
+            try await build(plan, home: home, advance: advance)
+            try verify(plan, home: home)
             for id in registry.pending?.triggerIDs ?? [] {
                 try await store.setEnabled(true, trigger: id, home: home)
                 advance()
@@ -108,26 +114,38 @@ final class WakeProgrammer {
         progress(1)
     }
 
+    /// Une scène ne contient ni heure ni jours : si lampes et paliers sont les mêmes, le nouveau réveil garde celles
+    /// de l'ancien. `nil` : les créer, notamment si l'une d'elles a disparu ou n'est plus complète.
+    private func reusableScenes(for plan: [PlannedScene], home: UUID) -> [UUID]? {
+        guard let active = registry.active, active.homeID == home, active.sceneIDs.count == plan.count,
+              let current = RampPlanner.plan(for: active.settings), current.count == plan.count,
+              zip(current, plan).allSatisfy({ $0.lampIDs == $1.lampIDs && $0.level == $1.level && $0.turnOn == $1.turnOn }),
+              let inventory = store.inventory(home: home),
+              zip(active.sceneIDs, plan).allSatisfy({ inventory.scenes[$0]?.actionCount == $1.actionCount })
+        else { return nil }
+        return active.sceneIDs
+    }
+
     /// Quand seuls les jours changent (réveil Sommeil désactivé ou remis), les modifie sur place : une opération
     /// par palier au lieu d'une centaine, assez court pour l'arrière-plan. `false` : passer par le remplacement complet.
     private func changeDaysOnly(
-        to settings: WakeSettings, steps: [ScheduledStep], progress: (Double) -> Void
+        to settings: WakeSettings, plan: [PlannedScene], progress: (Double) -> Void
     ) async throws -> Bool {
-        guard let active = registry.active, activeIsHealthy, active.triggerIDs.count == steps.count,
-              active.homeID == settings.homeID, active.settings.lampIDs == settings.lampIDs,
-              let current = RampPlanner.schedule(for: active.settings), current.count == steps.count,
-              zip(current, steps).allSatisfy({ $0.time == $1.time && $0.level == $1.level })
+        let triggers = plan.flatMap(\.triggers)
+        guard let active = registry.active, activeIsHealthy, active.triggerIDs.count == triggers.count,
+              active.homeID == settings.homeID, let current = RampPlanner.plan(for: active.settings),
+              withoutDays(current) == withoutDays(plan)
         else { return false }
         do {
             registry.changingDays = true
             try save()
             var done = 0
-            try await applyDays(steps, to: active) {
+            try await applyDays(triggers, to: active) {
                 done += 1
-                progress(Double(done) / Double(steps.count))
+                progress(Double(done) / Double(triggers.count))
             }
             guard let inventory = store.inventory(home: active.homeID),
-                  zip(active.triggerIDs, steps).allSatisfy({ inventory.triggers[$0]?.weekdays == $1.weekdays })
+                  zip(active.triggerIDs, triggers).allSatisfy({ inventory.triggers[$0]?.weekdays == $1.weekdays })
             else { throw ProgrammingError.verificationFailed }
             var next = registry
             next.active?.settings = settings
@@ -143,23 +161,31 @@ final class WakeProgrammer {
         }
     }
 
+    private func withoutDays(_ plan: [PlannedScene]) -> [PlannedScene] {
+        plan.map { scene in
+            var scene = scene
+            for index in scene.triggers.indices { scene.triggers[index].weekdays = [] }
+            return scene
+        }
+    }
+
     /// Remet à tous les paliers les jours du réveil enregistré.
     private func restoreDays() async throws {
         guard registry.changingDays == true else { return }
-        if let active = registry.active, let steps = RampPlanner.schedule(for: active.settings) {
-            try await applyDays(steps, to: active)
+        if let active = registry.active, let plan = RampPlanner.plan(for: active.settings) {
+            try await applyDays(plan.flatMap(\.triggers), to: active)
         }
         registry.changingDays = nil
         try save()
     }
 
     /// Ne touche qu'aux paliers dont les jours diffèrent. Tous sont essayés, même après un échec.
-    private func applyDays(_ steps: [ScheduledStep], to generation: Generation, onEach: () -> Void = {}) async throws {
+    private func applyDays(_ triggers: [TriggerSpec], to generation: Generation, onEach: () -> Void = {}) async throws {
         guard let inventory = store.inventory(home: generation.homeID) else { throw ProgrammingError.homeNotFound }
         var failure: Error?
-        for (id, step) in zip(generation.triggerIDs, steps) {
-            guard let trigger = inventory.triggers[id], trigger.weekdays != step.weekdays else { continue }
-            do { try await store.setWeekdays(step.weekdays, trigger: id, home: generation.homeID); onEach() } catch { failure = error }
+        for (id, spec) in zip(generation.triggerIDs, triggers) {
+            guard let trigger = inventory.triggers[id], trigger.weekdays != spec.weekdays else { continue }
+            do { try await store.setWeekdays(spec.weekdays, trigger: id, home: generation.homeID); onEach() } catch { failure = error }
         }
         if let failure { throw failure }
     }
@@ -229,37 +255,43 @@ final class WakeProgrammer {
 
     private func save() throws { try storage.save(registry) }
 
-    private func build(_ steps: [ScheduledStep], home: UUID, advance: (Int) -> Void) async throws {
-        guard let plan = registry.pending else { return }
-        for (index, step) in steps.enumerated() {
-            let name = plan.names[index]
-            let scene = try await store.addScene(named: name, home: home)
-            registry.pending?.sceneIDs.append(scene)
-            try save()
-            advance(1)
-            try await store.fillScene(scene, lamps: plan.settings.lampIDs, level: step.level, turnOn: step.isFirst, home: home)
-            advance(plan.settings.lampIDs.count)
-            let trigger = try await store.addTrigger(TriggerSpec(
-                name: name, time: step.time, weekdays: step.weekdays, lampIDs: plan.settings.lampIDs,
-                condition: step.isFirst ? .allOff : .allOnAtMost(step.level)
-            ), home: home)
-            registry.pending?.triggerIDs.append(trigger)
-            try save()
-            advance(1)
-            try await store.link(trigger: trigger, to: scene, home: home)
-            advance(1)
+    private func build(_ plan: [PlannedScene], home: UUID, advance: (Int) -> Void) async throws {
+        guard let names = registry.pending?.names, let keptScenes = registry.pending?.sceneIDs else { return }
+        var nextFreeName = plan.count
+        for (index, planned) in plan.enumerated() {
+            let scene: UUID
+            if keptScenes.isEmpty {
+                scene = try await store.addScene(named: names[index], home: home)
+                registry.pending?.sceneIDs.append(scene)
+                try save()
+                advance(1)
+                try await store.fillScene(scene, lamps: planned.lampIDs, level: planned.level, turnOn: planned.turnOn, home: home)
+                advance(planned.lampIDs.count)
+            } else {
+                scene = keptScenes[index]
+            }
+            for (position, var spec) in planned.triggers.enumerated() {
+                if position == 0 { spec.name = names[index] } else { spec.name = names[nextFreeName]; nextFreeName += 1 }
+                let trigger = try await store.addTrigger(spec, home: home)
+                registry.pending?.triggerIDs.append(trigger)
+                try save()
+                advance(1)
+                try await store.link(trigger: trigger, to: scene, home: home)
+                advance(1)
+            }
         }
     }
 
-    private func verify(_ steps: [ScheduledStep], home: UUID) throws {
-        guard let plan = registry.pending, let inventory = store.inventory(home: home),
-              plan.sceneIDs.count == steps.count, plan.triggerIDs.count == steps.count
+    private func verify(_ plan: [PlannedScene], home: UUID) throws {
+        guard let pending = registry.pending, let inventory = store.inventory(home: home),
+              pending.sceneIDs.count == plan.count, pending.triggerIDs.count == plan.map(\.triggers.count).reduce(0, +)
         else { throw ProgrammingError.verificationFailed }
-        for (index, step) in steps.enumerated() {
-            let expected = plan.settings.lampIDs.count * (step.isFirst ? 2 : 1)
-            guard inventory.scenes[plan.sceneIDs[index]]?.actionCount == expected,
-                  inventory.triggers[plan.triggerIDs[index]]?.sceneIDs == [plan.sceneIDs[index]]
+        var triggerIDs = pending.triggerIDs[...]
+        for (scene, planned) in zip(pending.sceneIDs, plan) {
+            guard inventory.scenes[scene]?.actionCount == planned.actionCount,
+                  triggerIDs.prefix(planned.triggers.count).allSatisfy({ inventory.triggers[$0]?.sceneIDs == [scene] })
             else { throw ProgrammingError.verificationFailed }
+            triggerIDs.removeFirst(planned.triggers.count)
         }
     }
 
@@ -299,13 +331,15 @@ final class WakeProgrammer {
         }
     }
 
+    /// Ne supprime jamais une scène partagée avec le réveil en service ou en préparation.
     /// Désactive tout avant de supprimer, pour qu'un échec ne laisse pas un réveil fantôme.
     private func delete(_ generation: Generation, onEach: () -> Void = {}) async throws {
         let home = generation.homeID
         guard let inventory = store.inventory(home: home) else { return }
         let names = Set(generation.names)
         let triggers = inventory.triggers.filter { generation.triggerIDs.contains($0.key) || names.contains($0.value.name) }
-        let scenes = inventory.scenes.filter { generation.sceneIDs.contains($0.key) || names.contains($0.value.name) }
+        let inUse = Set([registry.active, registry.pending].compactMap { $0 }.flatMap(\.sceneIDs))
+        let scenes = inventory.scenes.filter { !inUse.contains($0.key) }.filter { generation.sceneIDs.contains($0.key) || names.contains($0.value.name) }
         var failure: Error?
         for (id, trigger) in triggers where trigger.isEnabled {
             do { try await store.setEnabled(false, trigger: id, home: home) } catch { failure = error }

@@ -9,7 +9,8 @@ enum Theme {
     static let inkOnLight = Color(red: 0.17, green: 0.15, blue: 0.33)
     static let coral = Color(red: 0.93, green: 0.50, blue: 0.42)
     static let peach = Color(red: 1.0, green: 0.73, blue: 0.58)
-    static let glow = Color(red: 1.0, green: 0.90, blue: 0.68)
+    /// Trait de la montée : plus soutenu en clair, pour ressortir sur le fond pâle.
+    static let sun = adaptive(light: (0.96, 0.62, 0.36), dark: (1.0, 0.66, 0.44))
 
     typealias RGB = (Double, Double, Double)
 
@@ -21,23 +22,15 @@ enum Theme {
     }
 }
 
-/// Le ciel derrière tous les écrans : bleu pâle et pêche le jour, nuit et braise en mode sombre.
+/// Le ciel derrière les écrans sans lever de soleil, presque uni : bleu très pâle le jour, bleu nuit en mode sombre.
 struct Sky: View {
     var body: some View {
-        MeshGradient(
-            width: 3, height: 3,
-            points: [[0, 0], [0.5, 0], [1, 0], [0, 0.42], [0.62, 0.34], [1, 0.5], [0, 1], [0.4, 1], [1, 1]],
+        LinearGradient(
             colors: [
-                Theme.adaptive(light: (0.77, 0.86, 0.98), dark: (0.05, 0.06, 0.16)),
-                Theme.adaptive(light: (0.83, 0.87, 0.99), dark: (0.07, 0.07, 0.20)),
-                Theme.adaptive(light: (0.89, 0.86, 0.98), dark: (0.10, 0.08, 0.23)),
-                Theme.adaptive(light: (0.90, 0.87, 0.97), dark: (0.12, 0.09, 0.25)),
-                Theme.adaptive(light: (1.00, 0.89, 0.85), dark: (0.27, 0.15, 0.32)),
-                Theme.adaptive(light: (1.00, 0.86, 0.80), dark: (0.33, 0.18, 0.32)),
-                Theme.adaptive(light: (1.00, 0.93, 0.86), dark: (0.17, 0.11, 0.26)),
-                Theme.adaptive(light: (1.00, 0.90, 0.80), dark: (0.29, 0.16, 0.28)),
-                Theme.adaptive(light: (0.98, 0.86, 0.88), dark: (0.21, 0.12, 0.29)),
-            ]
+                Theme.adaptive(light: (0.90, 0.93, 0.97), dark: (0.05, 0.06, 0.12)),
+                Theme.adaptive(light: (0.97, 0.96, 0.95), dark: (0.09, 0.09, 0.16)),
+            ],
+            startPoint: .top, endPoint: .bottom
         )
         .ignoresSafeArea()
         .accessibilityHidden(true)

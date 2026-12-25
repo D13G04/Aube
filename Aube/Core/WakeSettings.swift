@@ -45,6 +45,12 @@ struct WakeSettings: Codable, Equatable {
     var weekdays: Set<Int> = [2, 3, 4, 5, 6]
     var homeID: UUID?
     var lampIDs: Set<UUID> = []
+    /// Lampes trop fortes dans le noir : allumées seulement quand il fait jour.
+    /// Optionnel : absent des anciennes données. Garde aussi le choix d'une lampe décochée.
+    var daylightLampIDs: Set<UUID>?
+    /// Heure choisie par l'utilisateur à la place du lever du soleil, pour toutes ces lampes, le jour du réveil.
+    /// `nil` : lever du soleil. Optionnel : absent des anciennes données.
+    var daylightStartTime: ClockTime?
     /// Minutes entre le début de la lumière et le réveil, où elle est au maximum.
     var durationMinutes = 30
     var finalBrightness = 80
@@ -75,6 +81,20 @@ struct WakeSettings: Codable, Equatable {
         guard source == .sleep, let skippedAlarm else { return weekdays }
         return weekdays.subtracting([Calendar.current.component(.weekday, from: skippedAlarm)])
     }
+
+    /// Lampes choisies qui attendent le jour.
+    var daylightLamps: Set<UUID> { lampIDs.intersection(daylightLampIDs ?? []) }
+    /// Lampes choisies utilisées à toute heure.
+    var anytimeLamps: Set<UUID> { lampIDs.subtracting(daylightLampIDs ?? []) }
+
+    /// L'heure choisie tombe après la fin de la montée : les lampes de jour restent éteintes.
+    var daylightComesTooLate: Bool {
+        guard let daylightStartTime, let fullLightMinutes, !daylightLamps.isEmpty else { return false }
+        return daylightStartTime.minutes > fullLightMinutes
+    }
+
+    /// Aucune lampe choisie ne s'allumerait.
+    var allLampsWait: Bool { !lampIDs.isEmpty && anytimeLamps.isEmpty && daylightComesTooLate }
 
     /// Réglages après réception de l'état de l'alarme Sommeil.
     func receiving(_ time: ClockTime, isOn: Bool, now: Date, calendar: Calendar = .current) -> WakeSettings {
@@ -112,6 +132,9 @@ struct WakeSettings: Codable, Equatable {
             && programmedWeekdays == other.programmedWeekdays
             && homeID == other.homeID
             && lampIDs == other.lampIDs
+            // Même sans effet aujourd'hui : l'heure reçue de Sommeil s'applique aux réglages enregistrés.
+            && daylightLamps == other.daylightLamps
+            && (daylightLamps.isEmpty || daylightStartTime == other.daylightStartTime)
             && durationMinutes == other.durationMinutes
             && finalBrightness == other.finalBrightness
     }

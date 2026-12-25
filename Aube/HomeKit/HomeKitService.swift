@@ -113,7 +113,30 @@ final class HomeKitService: NSObject, HomeBackend {
         }
     }
 
-    private func predicate(for condition: StepCondition, lamps: Set<UUID>, in home: HMHome) throws -> NSPredicate {
+    /// Deux conditions séparées : l'intervalle tout fait de HomeKit entre deux heures liées au même lever du soleil
+    /// devient un OU, donc toujours vrai.
+    static func predicates(for daylight: Daylight) -> [NSPredicate] {
+        func event(_ event: HMSignificantEvent, minutes: Int) -> HMSignificantTimeEvent {
+            HMSignificantTimeEvent(significantEvent: event, offset: DateComponents(minute: minutes))
+        }
+        let end = switch daylight {
+        case .untilSunset: event(.sunset, minutes: 0)
+        case .justStarted(let minutes): event(.sunrise, minutes: Daylight.margin + minutes)
+        }
+        return [
+            HMEventTrigger.predicateForEvaluatingTriggerOccurring(afterSignificantEvent: event(.sunrise, minutes: Daylight.margin)),
+            HMEventTrigger.predicateForEvaluatingTriggerOccurring(beforeSignificantEvent: end),
+        ]
+    }
+
+    private func predicate(for spec: TriggerSpec, in home: HMHome) throws -> NSPredicate {
+        var conditions = try lampConditions(spec.condition, lamps: spec.lampIDs, in: home)
+        if let others = spec.others { conditions += try lampConditions(.allOnAtMost(others.level), lamps: others.lampIDs, in: home) }
+        if let daylight = spec.daylight { conditions += Self.predicates(for: daylight) }
+        return NSCompoundPredicate(andPredicateWithSubpredicates: conditions)
+    }
+
+    private func lampConditions(_ condition: StepCondition, lamps: Set<UUID>, in home: HMHome) throws -> [NSPredicate] {
         var conditions: [NSPredicate] = []
         for id in lamps {
             let lamp = try find(lamp: id, in: home)
@@ -129,7 +152,7 @@ final class HomeKitService: NSObject, HomeBackend {
                     lamp.brightness, relatedBy: .lessThanOrEqualTo, toValue: NSNumber(value: level)))
             }
         }
-        return NSCompoundPredicate(andPredicateWithSubpredicates: conditions)
+        return conditions
     }
 
     func addTrigger(_ spec: TriggerSpec, home: UUID) async throws -> UUID {
@@ -139,7 +162,7 @@ final class HomeKitService: NSObject, HomeBackend {
             events: [HMCalendarEvent(fire: DateComponents(hour: spec.time.hour, minute: spec.time.minute))],
             end: nil,
             recurrences: spec.weekdays.sorted().map { DateComponents(weekday: $0) },
-            predicate: try predicate(for: spec.condition, lamps: spec.lampIDs, in: home)
+            predicate: try predicate(for: spec, in: home)
         )
         try await home.addTrigger(trigger)
         return trigger.uniqueIdentifier

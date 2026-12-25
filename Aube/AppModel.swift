@@ -2,7 +2,7 @@ import SwiftUI
 import UIKit
 
 enum AppError: LocalizedError {
-    case busy, homeUnavailable, noHub, notInForeground, onlyDaySkipped
+    case busy, homeUnavailable, noHub, notInForeground, onlyDaySkipped, allLampsWait
 
     var errorDescription: String? {
         switch self {
@@ -10,6 +10,7 @@ enum AppError: LocalizedError {
         case .homeUnavailable: "Aube n’a pas accès à Maison."
         case .noHub: "Aucun concentrateur (HomePod ou Apple TV) dans ce domicile : le réveil ne pourrait pas se déclencher."
         case .onlyDaySkipped: "Le réveil n’a qu’un seul jour : arrête-le dans Aube pour couper la lumière."
+        case .allLampsWait: "Toutes les lampes attendent le jour, réglé après l’heure du réveil : change cette heure ou arrête le réveil dans Aube."
         case .notInForeground: "Aube doit être ouverte à l’écran pour modifier le réveil."
         }
     }
@@ -87,6 +88,7 @@ final class AppModel {
         if draft.lampIDs.isEmpty { return ProgrammingError.noLamps.errorDescription }
         if draft.weekdays.isEmpty { return ProgrammingError.noDays.errorDescription }
         if draft.alarmTime == nil { return ProgrammingError.noTime.errorDescription }
+        if draft.allLampsWait { return ProgrammingError.allLampsWait.errorDescription }
         if draft.programmedWeekdays.isEmpty { return "L’alarme du seul jour choisi est désactivée." }
         return nil
     }
@@ -113,12 +115,18 @@ final class AppModel {
     }
 
     #if DEBUG
-    /// États de démonstration : `sommeil`, `programme`, `alarme-activee`, `alarme-desactivee`, `tous-les-jours`, `modifie`.
+    /// États de démonstration : `sommeil`, `programme`, `alarme-activee`, `alarme-desactivee`, `tous-les-jours`, `attend-le-jour` (avec `heure-precise` ou `heure-tardive`), `modifie`.
     func showDemoState() async {
         guard let demo = home as? DemoHome else { return }
         let time = ClockTime(hour: 7, minute: 0)
         if DemoHome.has("alarme-activee") || DemoHome.has("alarme-desactivee") { draft.sleepTime = time; draft.sleepAlarmIsOn = true }
         if DemoHome.has("tous-les-jours") { draft.weekdays = Set(1...7) }
+        if DemoHome.has("attend-le-jour"), let ceiling = homeLamps.first(where: { $0.name == "Plafonnier" }) {
+            draft.lampIDs.insert(ceiling.id)
+            draft.daylightLampIDs = [ceiling.id]
+            if DemoHome.has("heure-precise") { draft.daylightStartTime = ClockTime(hour: 6, minute: 45) }
+            if DemoHome.has("heure-tardive") { draft.daylightStartTime = ClockTime(hour: 8, minute: 0) }
+        }
         if DemoHome.has("programme") { await program() }
         if DemoHome.has("alarme-desactivee"), let changed = try? recordSleepAlarm(time, isOn: false) { try? await program(changed) }
         if DemoHome.has("modifie") { draft.durationMinutes = 45 }
@@ -276,6 +284,7 @@ final class AppModel {
         // On part du réveil en service, pas des réglages en cours d'édition.
         let settings = active.settings.receiving(time, isOn: isOn, now: .now)
         if settings.programmedWeekdays.isEmpty { throw AppError.onlyDaySkipped }
+        if settings.allLampsWait { throw AppError.allLampsWait }
         return settings.programsSameWake(as: active.settings) ? nil : settings
     }
 

@@ -11,12 +11,15 @@ struct WakeView: View {
         ScrollView {
             ScrollViewReader { proxy in
                 VStack(spacing: 28) {
-                    RampHeader(model: model).id(Self.top)
+                    SunriseHeader(model: model)
+                        .padding(.horizontal, -16) // bord à bord
+                        .id(Self.top)
                     warnings
                     Group {
                         timeSection
                         daySection
                         lampSection
+                        if !chosenLamps.isEmpty { daylightSection }
                     }
                     .disabled(model.isBusy)
                     // Pendant l'aperçu, les curseurs changent la lumière en direct.
@@ -24,13 +27,13 @@ struct WakeView: View {
                 }
                 .padding(.horizontal, 16)
                 .padding(.bottom, 24)
-                // Le soleil gravit la montée tout en haut de l'écran.
+                // Le soleil se lève tout en haut de l'écran.
                 .onChange(of: isTesting) { if isTesting { withAnimation { proxy.scrollTo(Self.top, anchor: .top) } } }
             }
         }
         .softBottomEdge()
         .foregroundStyle(Theme.ink)
-        .background { Sky() }
+        .background { SunriseHeader.ground.ignoresSafeArea() }
         .navigationTitle("Aube")
         .navigationBarTitleDisplayMode(.inline)
         .floatingBar {
@@ -117,7 +120,7 @@ struct WakeView: View {
             : "La dernière heure reçue sert pour tous les jours choisis. Si l’alarme des prochaines 24 h est désactivée, les lampes restent éteintes ce jour-là."
     }
 
-    /// Les jours flottent directement sur le ciel, sans carte.
+    /// Les jours flottent directement sur le fond, sans carte.
     private var daySection: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("Jours").font(.headline).padding(.horizontal, 20).accessibilityAddTraits(.isHeader)
@@ -139,7 +142,7 @@ struct WakeView: View {
     }
 
     private var lampSection: some View {
-        GlassCard(title: "Lampes", note: "La montée démarre si les lampes choisies sont toutes éteintes. En éteindre une l’arrête.") {
+        GlassCard(title: "Lampes", note: lampNote) {
             if model.home.homes.count > 1 {
                 ValueRow(title: "Domicile") {
                     Picker("Domicile", selection: homeSelection) {
@@ -168,6 +171,89 @@ struct WakeView: View {
                 .tint(Theme.coral)
             }
         }
+    }
+
+    private var chosenLamps: [Lamp] { model.homeLamps.filter { model.draft.lampIDs.contains($0.id) } }
+
+    private var lampNote: String {
+        if model.draft.daylightLamps.isEmpty || model.draft.anytimeLamps.isEmpty {
+            return "La montée démarre si les lampes choisies sont toutes éteintes. En éteindre une l’arrête."
+        }
+        return "La montée démarre si les lampes choisies sont toutes éteintes. En éteindre une l’arrête. Celles qui attendent le jour n’ont pas d’effet sur les autres."
+    }
+
+    /// Pour les lampes trop fortes quand il fait encore nuit. Tout le réglage est ici, rien sous chaque lampe.
+    private var daylightSection: some View {
+        let waiting = chosenLamps.filter { model.draft.daylightLamps.contains($0.id) }
+        let value = waiting.isEmpty ? "Aucune" : waiting.count == 1 ? waiting[0].name : "\(waiting.count) lampes"
+        return GlassCard(title: "Attendre le jour", note: daylightNote(count: waiting.count)) {
+            ValueRow(title: "Lampes") {
+                Menu {
+                    ForEach(chosenLamps) { lamp in
+                        Toggle(isOn: waitsForDaylight(lamp.id)) {
+                            Text(lamp.name)
+                            Text(lamp.room)
+                        }
+                    }
+                    .menuActionDismissBehavior(.disabled)
+                } label: {
+                    menuLabel(value)
+                }
+                .accessibilityLabel("Lampes qui attendent le jour")
+                .accessibilityValue(value)
+            }
+            if !waiting.isEmpty { daylightStartRow }
+        }
+    }
+
+    private func daylightNote(count: Int) -> String {
+        let draft = model.draft, one = count == 1
+        if count == 0 { return "Pour une lampe trop forte quand il fait encore nuit." }
+        if draft.daylightComesTooLate {
+            return "Cette heure est après le réveil : \(one ? "la lampe ne s’allumera pas" : "ces lampes ne s’allumeront pas")."
+        }
+        let wait = one ? "La lampe reste éteinte jusque-là" : "Ces lampes restent éteintes jusque-là"
+        if !draft.anytimeLamps.isEmpty { return "\(wait), puis \(one ? "rejoint" : "rejoignent") les autres." }
+        return draft.daylightStartTime == nil ? "\(wait). S’il fait encore nuit au réveil, rien ne s’allume." : "\(wait)."
+    }
+
+    /// Une seule heure pour toutes les lampes qui attendent le jour.
+    private var daylightStartRow: some View {
+        ValueRow(title: "À partir de") {
+            // Très grands caractères : l'heure passe à la ligne au lieu d'écraser le texte.
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 8) { daylightStartControls }
+                VStack(alignment: .leading, spacing: 8) { daylightStartControls }
+            }
+        }
+    }
+
+    @ViewBuilder private var daylightStartControls: some View {
+        let value = model.draft.daylightStartTime == nil ? "Lever du soleil" : "Heure précise"
+        Menu {
+            Picker("À partir de", selection: usesChosenTime) {
+                Text("Lever du soleil").tag(false)
+                Text("Heure précise").tag(true)
+            }
+            .pickerStyle(.inline)
+        } label: {
+            menuLabel(value)
+        }
+        .accessibilityLabel("Le jour commence")
+        .accessibilityValue(value)
+        if model.draft.daylightStartTime != nil {
+            DatePicker("Heure du jour", selection: daylightDate, displayedComponents: .hourAndMinute)
+                .labelsHidden()
+        }
+    }
+
+    private func menuLabel(_ title: String) -> some View {
+        HStack(spacing: 4) {
+            Text(title).multilineTextAlignment(.leading)
+            Image(systemName: "chevron.up.chevron.down").imageScale(.small).accessibilityHidden(true)
+        }
+        .frame(minHeight: 28)
+        .contentShape(.rect)
     }
 
     private var rampSection: some View {
@@ -200,13 +286,7 @@ struct WakeView: View {
     // MARK: Liaisons
 
     private var manualDate: Binding<Date> {
-        Binding {
-            let t = model.draft.manualTime
-            return Calendar.current.date(bySettingHour: t.hour, minute: t.minute, second: 0, of: .now) ?? .now
-        } set: {
-            let c = Calendar.current.dateComponents([.hour, .minute], from: $0)
-            model.draft.manualTime = ClockTime(hour: c.hour ?? 7, minute: c.minute ?? 0)
-        }
+        date { model.draft.manualTime } set: { model.draft.manualTime = $0 }
     }
 
     private var homeSelection: Binding<UUID?> {
@@ -220,6 +300,36 @@ struct WakeView: View {
     private func selection(of lamp: UUID) -> Binding<Bool> {
         Binding { model.draft.lampIDs.contains(lamp) } set: { isOn in
             if isOn { model.draft.lampIDs.insert(lamp) } else { model.draft.lampIDs.remove(lamp) }
+        }
+    }
+
+    private func waitsForDaylight(_ lamp: UUID) -> Binding<Bool> {
+        Binding { model.draft.daylightLamps.contains(lamp) } set: { waits in
+            var lamps = model.draft.daylightLampIDs ?? []
+            if waits { lamps.insert(lamp) } else { lamps.remove(lamp) }
+            model.draft.daylightLampIDs = lamps.isEmpty ? nil : lamps
+        }
+    }
+
+    private static let suggestedDaylight = ClockTime(hour: 8, minute: 0)
+
+    private var usesChosenTime: Binding<Bool> {
+        Binding { model.draft.daylightStartTime != nil } set: {
+            model.draft.daylightStartTime = $0 ? model.draft.daylightStartTime ?? Self.suggestedDaylight : nil
+        }
+    }
+
+    private var daylightDate: Binding<Date> {
+        date { model.draft.daylightStartTime ?? Self.suggestedDaylight } set: { model.draft.daylightStartTime = $0 }
+    }
+
+    private func date(_ get: @escaping () -> ClockTime, set: @escaping (ClockTime) -> Void) -> Binding<Date> {
+        Binding {
+            let t = get()
+            return Calendar.current.date(bySettingHour: t.hour, minute: t.minute, second: 0, of: .now) ?? .now
+        } set: {
+            let c = Calendar.current.dateComponents([.hour, .minute], from: $0)
+            set(ClockTime(hour: c.hour ?? 7, minute: c.minute ?? 0))
         }
     }
 
