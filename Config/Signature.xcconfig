@@ -1,0 +1,6 @@
+// Valeurs publiques par défaut. Pour installer l'app sur un iPhone, crée à côté
+// « Signature.local.xcconfig » (ignoré par git) avec tes propres valeurs :
+//   APP_ID_PREFIX = ton.prefixe
+//   DEVELOPMENT_TEAM = TONEQUIPE
+APP_ID_PREFIX = com.example
+#include? "Signature.local.xcconfig"

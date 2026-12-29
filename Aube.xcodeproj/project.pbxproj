@@ -65,6 +65,7 @@
 		7A185C2A096968830F4B8463 /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
 		87AB1B216AE2E25063CA87E3 /* WakeProgrammerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WakeProgrammerTests.swift; sourceTree = "<group>"; };
 		8D0AE799340F2B1D4BC96897 /* WakeSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WakeSettings.swift; sourceTree = "<group>"; };
+		91640F1E17E5EB963AABA9CF /* Signature.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Signature.xcconfig; sourceTree = "<group>"; };
 		9728E4144E665F41B7ED7BBF /* MissedRampTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MissedRampTests.swift; sourceTree = "<group>"; };
 		A5C3BC192F26A23C9A88B481 /* RampPlannerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RampPlannerTests.swift; sourceTree = "<group>"; };
 		A714F10A6F255573060B2B3F /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
@@ -162,11 +163,20 @@
 			path = Aube;
 			sourceTree = "<group>";
 		};
+		CDF7E92328C4924739DFEDA1 /* Config */ = {
+			isa = PBXGroup;
+			children = (
+				91640F1E17E5EB963AABA9CF /* Signature.xcconfig */,
+			);
+			path = Config;
+			sourceTree = "<group>";
+		};
 		D62A1058CD9B411300341080 = {
 			isa = PBXGroup;
 			children = (
 				CBEE0A58F1EA5ECD7AFE43D3 /* Aube */,
 				5C11BFCB6B117615423E7114 /* AubeTests */,
+				CDF7E92328C4924739DFEDA1 /* Config */,
 				AF96E966D865935D574B01AD /* Products */,
 			);
 			sourceTree = "<group>";
@@ -220,11 +230,9 @@
 				LastUpgradeCheck = 1600;
 				TargetAttributes = {
 					9F7E676F12CE382E1018717E = {
-						DevelopmentTeam = "";
 						ProvisioningStyle = Automatic;
 					};
 					F770AD0E5FCC9C7145C82128 = {
-						DevelopmentTeam = "";
 						ProvisioningStyle = Automatic;
 					};
 				};
@@ -321,7 +329,7 @@
 					"@executable_path/Frameworks",
 					"@loader_path/Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = "com.example.AubeTests";
+				PRODUCT_BUNDLE_IDENTIFIER = "$(APP_ID_PREFIX).AubeTests";
 				SDKROOT = iphoneos;
 				TARGETED_DEVICE_FAMILY = "1,2";
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Aube.app/Aube";
@@ -330,6 +338,7 @@
 		};
 		7D0101C9B22BF16D64F51183 /* Debug */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = 91640F1E17E5EB963AABA9CF /* Signature.xcconfig */;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				CLANG_ANALYZER_NONNULL = YES;
@@ -366,7 +375,6 @@
 				CURRENT_PROJECT_VERSION = 1;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				DEVELOPMENT_LANGUAGE = fr;
-				DEVELOPMENT_TEAM = "";
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_TESTABILITY = YES;
 				GCC_C_LANGUAGE_STANDARD = gnu11;
@@ -408,7 +416,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = "com.example.aube";
+				PRODUCT_BUNDLE_IDENTIFIER = "$(APP_ID_PREFIX).aube";
 				SDKROOT = iphoneos;
 				TARGETED_DEVICE_FAMILY = 1;
 			};
@@ -425,7 +433,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = "com.example.aube";
+				PRODUCT_BUNDLE_IDENTIFIER = "$(APP_ID_PREFIX).aube";
 				SDKROOT = iphoneos;
 				TARGETED_DEVICE_FAMILY = 1;
 			};
@@ -441,7 +449,7 @@
 					"@executable_path/Frameworks",
 					"@loader_path/Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = "com.example.AubeTests";
+				PRODUCT_BUNDLE_IDENTIFIER = "$(APP_ID_PREFIX).AubeTests";
 				SDKROOT = iphoneos;
 				TARGETED_DEVICE_FAMILY = "1,2";
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Aube.app/Aube";
@@ -450,6 +458,7 @@
 		};
 		FE8AEE789B3356C8D885D338 /* Release */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = 91640F1E17E5EB963AABA9CF /* Signature.xcconfig */;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				CLANG_ANALYZER_NONNULL = YES;
@@ -486,7 +495,6 @@
 				CURRENT_PROJECT_VERSION = 1;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				DEVELOPMENT_LANGUAGE = fr;
-				DEVELOPMENT_TEAM = "";
 				ENABLE_NS_ASSERTIONS = NO;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				GCC_C_LANGUAGE_STANDARD = gnu11;

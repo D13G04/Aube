@@ -4,6 +4,9 @@ options:
   deploymentTarget:
     iOS: "18.0"
   createIntermediateGroups: true
+configFiles:
+  Debug: Config/Signature.xcconfig
+  Release: Config/Signature.xcconfig
 settings:
   base:
     SWIFT_VERSION: "6.0"
@@ -11,7 +14,6 @@ settings:
     MARKETING_VERSION: "1.0"
     CURRENT_PROJECT_VERSION: "1"
     CODE_SIGN_STYLE: Automatic
-    DEVELOPMENT_TEAM: ""
     DEVELOPMENT_LANGUAGE: fr
 targets:
   Aube:
@@ -20,7 +22,7 @@ targets:
     sources: [Aube]
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.example.aube
+        PRODUCT_BUNDLE_IDENTIFIER: $(APP_ID_PREFIX).aube
         TARGETED_DEVICE_FAMILY: "1"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
     info:
@@ -31,7 +33,7 @@ targets:
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         UILaunchScreen: {}
-        CFBundleURLTypes: [{CFBundleURLName: com.example.aube, CFBundleURLSchemes: [aube]}]
+        CFBundleURLTypes: [{CFBundleURLName: $(PRODUCT_BUNDLE_IDENTIFIER), CFBundleURLSchemes: [aube]}]
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         ITSAppUsesNonExemptEncryption: false
         NSHomeKitUsageDescription: Aube allume tes lampes progressivement et crée dans Maison les automatisations de ton réveil lumineux.
@@ -46,6 +48,7 @@ targets:
     dependencies: [{target: Aube}]
     settings:
       base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(APP_ID_PREFIX).AubeTests
         GENERATE_INFOPLIST_FILE: YES
 schemes:
   Aube:
