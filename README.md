@@ -8,6 +8,16 @@ Everything runs through Apple Home. Your home hub (HomePod or Apple TV) plays th
 
 The app's interface and code comments are in French.
 
+<p align="center">
+  <img src="docs/alarm.png" width="30%" alt="Main screen in light mode: alarm at 07:00, light starting at 06:30, weekdays selected">
+  &nbsp;
+  <img src="docs/sunrise.png" width="30%" alt="Sunrise preview in dark mode: the sun is partly up and the light is at 38%">
+  &nbsp;
+  <img src="docs/settings.png" width="30%" alt="Settings: days, lights, and a ceiling light that waits for sunrise">
+</p>
+
+<p align="center"><sub>The alarm, the one-minute preview and the light settings, shown with a simulated home.</sub></p>
+
 ## Features
 
 - Choose the lights, the days, the final brightness and how long before the alarm the light starts.
