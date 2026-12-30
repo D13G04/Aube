@@ -67,3 +67,7 @@ When you change the alarm, Aube creates and checks the new automations before re
 xcodebuild test -project Aube.xcodeproj -scheme Aube \
   -destination 'platform=iOS Simulator,name=iPhone 17 Pro'
 ```
+
+## Use of AI
+
+The code was written with Claude Code, an AI coding agent. I came up with the idea, decided how the app should work, and tested it with my own lights.
